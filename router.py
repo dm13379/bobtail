@@ -25,8 +25,10 @@ def route(board):
             box = pad.GetBoundingBox()
             pos = pad.GetPosition()
             circle = pad.GetShape() in (pcb.PAD_SHAPE_CIRCLE, pcb.PAD_SHAPE_OVAL)
+            thermal = (footprint.GetReference().startswith("U") and pad.GetNetname() == "GND"
+                       and layers == 1 and not circle and min(box.GetWidth(), box.GetHeight()) >= 900000)
             pads.append(f"{net} {layers} {pos.x} {pos.y} {box.GetX()} {box.GetY()} "
-                        f"{box.GetWidth()} {box.GetHeight()} {int(circle)}")
+                        f"{box.GetWidth()} {box.GetHeight()} {int(circle)} {int(thermal)}")
     header = [str(len(nets)), *(f"{n} {net.GetNetname()}" for n, net in nets.items())]
     with tempfile.TemporaryDirectory(dir=source.parent) as tmp:
         subprocess.run(f'call "{setup}" >nul && cl /nologo /EHsc /std:c++17 /O2 /utf-8 "{source}"',

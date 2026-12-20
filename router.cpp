@@ -59,10 +59,13 @@ struct Net {
         if(name=="GND") priority=2, width=250;
         else if(has("TX") || has("RX") || has("_D_P") || has("_D_N"))
             priority=1, width=210;
-        else if(name=="VIN24") priority=3, width=3000;
+        else if(name=="VIN24" || has("DC_")) priority=3, width=3000;
+        else if(name=="SW5") priority=0, width=2500;
         else if(name=="+5V") priority=3, width=2500;
+        else if(name=="SW33" || name=="SW12") priority=0, width=600;
         else if((has("VBUS") && !has("ADC") && !has("EN") && !has("SENSE") && !has("HOST"))
-                || has("_SW") || has("_VOUT") || has("VIN_"))
+                || has("_SW") || has("_VOUT") || has("VIN_")
+                || (has("PD") && (has("_OUT") || has("_IN") || has("_FUSED"))))
             priority=0, width=1500;
         else if(name=="+1V2" || name=="+3V3") priority=4, width=600;
         else if(has("XTAL") || has("_XI") || has("_XO")) priority=0;
@@ -236,15 +239,30 @@ int main() {
         copper[p].put(0,pitch*min({x(p),W-1-x(p),y(p),H-1-y(p)})-200);
     for(int i:{4,96}) for(int j:{4,76}) obstacle(0,3,i*1000,j*1000,0,0,3500,true);
     double px,py,l,t,w,h;
-    while(cin>>id>>mask>>px>>py>>l>>t>>w>>h>>oval) {
+    int thermal;
+    struct Thermal {int id,p,nx,ny;};
+    vector<Thermal> islands;
+    while(cin>>id>>mask>>px>>py>>l>>t>>w>>h>>oval>>thermal) {
         double r=oval?min(w,h)/2000:0;
         obstacle(id,mask,(l+w/2)/1000,(t+h/2)/1000,w/2000-r,h/2000-r,r,true);
         if(id && mask) {
             int p=int(round(px/50000))+W*int(round(py/50000));
             if(mask==2) p+=plane;
             nets[id].pads.push_back(p);
+            if(thermal) islands.push_back({id,p,int(w/1000000),int(h/1000000)});
             if(mask==3) tree[p]=tree[flip(p)]=id;
         }
+    }
+    // Filled and capped exposed-pad vias, nominal 1 mm pitch.
+    for(auto island:islands) {
+        int n=island.id;
+        for(int i=-max(0,island.nx-1);i<=max(0,island.nx-1);i+=2)
+            for(int j=-max(0,island.ny-1);j<=max(0,island.ny-1);j+=2) {
+                int p=island.p+10*(i+j*W);
+                if(maxWidth(p,n)<450 || maxWidth(flip(p),n)<450) continue;
+                draw(n,{p,flip(p)});
+                tree[island.p]=n;
+            }
     }
     auto edges=connections();
     int failed=0;
