@@ -1,4 +1,4 @@
-"""Run the two-sided grid router on a freshly placed Hub board."""
+"""Run the negotiated grid router on a freshly placed Hub board."""
 from pathlib import Path
 import os
 import subprocess
