@@ -32,8 +32,9 @@ bun run fabricate
 1. 在 [src](src/) 的功能模块修改电路、封装或位置，按[坐标约定](task-README-before.md)填写。运行 `.\node_modules\.bin\tsci.exe dev index.circuit.tsx` 查看 tscircuit 源。原理图 PDF 和 KiCad 板都由同一组器件生成，直接修改导出文件会在下次导出时丢失。
 2. 重新布线需 Visual Studio C++17 工具链，Python 脚本会自动调用编译器。用 `python -m pip install -r requirements.txt` 一次安装数值计算、几何和 PDF 依赖。
 3. 位置改变时先复核 [SS 极性表](src/polarity.ts)，移除不再适用的映射。执行 `bun run parts` 和 `python -X utf8 tools/diff.py --propose`，人工核对 `build/diff-swaps.json` 后更新极性表。仅允许对支持极性反转的 SuperSpeed 通道逐对调整。
-4. 运行 `bun run reroute`。此命令依次生成数据、检查装配与电气连接，调用 `diff.py`、`pwrroute.py`、`router.py` 布设差分、电源及余下信号，再将候选板与 DRC 写入 `build/candidate/`。检查 `build/diff.csv`、`build/power-report.json` 和板上回流路径。手工复核后方可用 `Copy-Item build/routes.json hardware/routes.json` 替换锁定布线。
-5. 更新交付目录时在 PowerShell 7 中按下列顺序执行。PDF 使用 Windows 等线和 Consolas 字体，库存查询需联网。生产铜层以 KiCad 填铜和 Gerber 为准。
+4. [通用布线程序](tools/router.py)使用 0.10 mm 网格。其 `breakout` 函数按固定坐标引出 J150 的 CC1、VBUS，U450 的 BUCK_EN 和 U550 的 C1_PWR。若移动这三个器件、R457 或附近阻容，先修改这些扇出的坐标。
+5. 运行 `bun run reroute`。此命令依次生成数据、检查装配与电气连接，调用 `diff.py`、`pwrroute.py`、`router.py` 布设差分、电源及余下信号，再将候选板与 DRC 写入 `build/candidate/`。检查 `build/diff.csv`、`build/power-report.json` 和板上回流路径。手工复核后方可用 `Copy-Item build/routes.json hardware/routes.json` 替换锁定布线。
+6. 更新交付目录时在 PowerShell 7 中按下列顺序执行。PDF 使用 Windows 等线和 Consolas 字体，库存查询需联网。生产铜层以 KiCad 填铜和 Gerber 为准。
 
 ```powershell
 bun run tools/tsci.ts &&
