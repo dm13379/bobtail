@@ -1,0 +1,11 @@
+/.work/
+/__pycache__/
+/modules/__pycache__/
+/Hub.kicad_prl
+/Hub-backups/
+/_autosave-Hub*.kicad_sch
+/_autosave-Hub.kicad_pcb
+/#auto_saved_files#
+/~Hub*.kicad_sch.lck
+/~Hub.kicad_pcb.lck
+/~Hub.kicad_pro.lck

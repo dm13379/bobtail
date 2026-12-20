@@ -12,8 +12,9 @@
 ## 网络接口
 
 - 一级 Hub 接 `UP`、`C1`、`C2`、`CAS`，二级 Hub 通过 `CAS` 级联，接 `A1`、`A2`、`SD`。各链路使用后缀 `_TX_P`、`_TX_N`、`_RX_P`、`_RX_N`、`_D_P`、`_D_N`。TX 和 RX 以 Hub 端为准，级联以一级 Hub 为准。hub 负责所有 Hub TX 耦合及级联，其他模块负责自身芯片 TX 耦合。
-- up 输出 `HOST_VBUS`（原电压，仅检测）和 `UP_ATT`（3.3 V 高有效）。hub 负责分压及复位，输出 `A1_EN`、`A2_EN` 和读卡器使能 `SD_EN`，接收 `A1_OC_N`、`A2_OC_N`。hub 向 mcu 输出 `A1_CONN`、`A2_CONN`，调整方案时由两方直接协调。
-- mcu 负责所有 LED 和共用 `I2C_SCL`、`I2C_SDA` 的上拉。两路 PD 分别使用前缀 `PD1_`、`PD2_`，后接 `CC1`、`CC2`、`EN`、`VBUS_EN`、`VBUS_ADC`、`DISCH`、`FAULT_N`、`VCONN1`、`VCONN2`、`SEL`。pd 负责控制信号默认偏置，SEL 接方向切换器。pd 与 ports 共用 `PD1_VBUS`、`PD2_VBUS`，CC 直连。
+- up 在模块内检测并分压 `HOST_VBUS`，输出 `UP_ATT`（3.3 V 高有效）给一级 Hub 和 mcu。一级 Hub 通过 `CAS_EN` 驱动二级 Hub 的 VBUS 检测，端口 4 通过 `MCU_D_P`、`MCU_D_N` 和 `MCU_USB_EN` 提供主机与 MCU 之间的 USB FS 维护接口。
+- 二级 Hub 输出读卡器使能 `SD_EN`。每个 A 口的使能和开漏过流反馈共用 `A1_EN` 或 `A2_EN`，mcu 监听这两路。实际连接状态由主机查询后通过维护接口上报，详见 docs/mcu.md。
+- mcu 负责所有 LED 和共用 `I2C_SCL`、`I2C_SDA` 的上拉。两路 PD 分别使用前缀 `PD1_`、`PD2_`。MCU 侧使用 `CC1`、`CC2`、`EN`、`VBUS_EN`、`SW`、`VBUS_ADC`、`FAULT_N`、`SEL` 后缀。pd 负责默认偏置，SEL 接方向切换器，VBUS_EN 使能保护芯片，SW 控制供电路径。TCA6408A 通过 `VCONN1`、`VCONN2` 和 `BLEED1`、`BLEED2` 控制 VCONN 供电与放电，复位共用 `MCU_NRST`。pd 与 ports 通过 `VBUS`、`CC1C`、`CC2C` 后缀对应的端口侧网络连接。
 - power 输出 `VIN24`、`+5V`、`+3V3`、`+1V2`、`SYS_PG`。
 
 ## 区域与位号
