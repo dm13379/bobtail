@@ -47,6 +47,22 @@ def apertures(pad, y_sign, angle, side):
                    f'(size {xy(dx * 0.8, dy * 0.8)}) (layers "{side}.Paste"))')
 
 
+def reference_row(part, size):
+    """Keep the assembly reference legible across through-hole connectors."""
+    w, h = part["body"]
+    spans = sorted((p["y"] - p["h"] / 2, p["y"] + p["h"] / 2)
+                   for p in part["pads"] if p.get("drill") and abs(p["x"]) <= (p["w"] + w) / 2)
+    if not any(a < size * 0.7 and b > -size * 0.7 for a, b in spans):
+        return 0
+    lower = -h / 2
+    rows = []
+    for a, b in [*spans, (h / 2, h / 2)]:
+        if a - lower >= size * 1.4:
+            rows.append((a + lower) / 2)
+        lower = max(lower, b)
+    return min(rows, key=abs, default=0)
+
+
 def footprint(part, name, nets=None):
     """Without nets, emit the same geometry in the library's front view."""
     library = nets is None
@@ -72,9 +88,10 @@ def footprint(part, name, nets=None):
             continue
         ref = key == "Reference"
         size = min(1, h * 0.65, w * 0.9 / len(value)) if ref else 1
+        y = y_sign * reference_row(part, size) if ref else 0
         mirror = "(justify mirror)" if back else ""
         hide = "" if ref and not mounting else "(hide yes)"
-        yield (f'(property "{key}" {quote(value)} (at 0 0 0) (layer "{side}.Fab") {hide} '
+        yield (f'(property "{key}" {quote(value)} (at 0 {y:.6f} 0) (layer "{side}.Fab") {hide} '
                f'(effects (font (size {xy(size, size)}) (thickness {size * 0.16:.6f})) {mirror}))')
     if mounting:
         yield "(attr through_hole exclude_from_pos_files exclude_from_bom)"
@@ -100,7 +117,7 @@ def footprint(part, name, nets=None):
             kind = "smd"
             layers = f'"{side}.Cu" "{side}.Mask"'
             if (part["ref"].startswith(("U", "Q")) and
-                    (p.get("label") in ("EP", "PAD", "DAP", "EPAD") or
+                    (p.get("label", "").split("/")[-1] in ("EP", "PAD", "DAP", "EPAD") or
                      min(p["w"], p["h"]) >= 1.3 and p["x"] == p["y"] == 0)):
                 yield from apertures(p, y_sign, angle, side)
             else:
@@ -157,7 +174,7 @@ def keepouts(parts):
     for p in parts:
         if p["mpn"] == "1054500101":
             x = p["x"]
-            top, bottom = (0, 5.63) if p["rot"] == 180 else (74.37, 80)
+            top, bottom = (0, 5.65) if p["rot"] == 180 else (74.35, 80)
             points = [(x - 3.5, top), (x + 3.5, top), (x + 3.5, bottom), (x - 3.5, bottom)]
             yield ('(zone (net 0) (net_name "") (layer "F.Cu") (hatch edge 0.5) '
                    '(connect_pads (clearance 0.1)) (min_thickness 0.1) '
