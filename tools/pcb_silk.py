@@ -35,26 +35,51 @@ def silk(parts: list[dict]) -> str:
     circle("F", 22, 1.9, .16, "yes")
     line("F", 22, 1.9, 23.46, 1.9)
     occupied["F"].append((22, 1.9, 6, 1.8))
-    label("F", 22, 4.1, "24V 6A")
+    label("F", 22.25, 4.1, "24V 6A")
+    label("F", 2.2, 18.8, "+")
     label("F", 27, 4.1, "PWR")
-    label("F", 57.1, 2, "HOST")
-    label("F", 68.7, 14.7, "FLT")
+    label("F", 58.2, 2, "HOST")
+    label("F", 58.2, 4.1, "DATA ONLY")
+    label("F", 68.2, 14.7, "FLT")
     label("F", 63.1, 7, "SWD", angle=90)
+    art.append('(gr_poly (pts (xy 63 1.42) (xy 63.95 1.92) (xy 63 2.42)) '
+               '(stroke (width 0.16) (type solid)) (fill yes) (layer "F.SilkS"))')
     for i, signal in enumerate(("3V3", "DIO", "GND", "CLK", "RST")):
         label("F", 68.7, round(1.92 + 2.54 * i, 2), signal)
 
     # LED legends are on the component side, ratings under the sockets.
     label("B", 46, 1.9, "DATA ONLY")
     label("B", 98, 23, "SD", size=1.35, angle=90)
+    label("F", 95.5, 40.4, "SD")
+    art.append('(gr_poly (pts (xy 97.7 39.9) (xy 98.65 40.4) (xy 97.7 40.9)) '
+               '(stroke (width 0.16) (type solid)) (fill yes) (layer "F.SilkS"))')
     for i, dx in enumerate((0, 22), 1):
         label("F", 21.5 + dx, 74.55, f"C{i}")
         label("F", 24.15 + dx, 74.55, "PD")
         label("F", 69.8 + dx, 74.55, f"A{i}")
-        label("B", 15 + dx, 78.65, f"C{i} 45W")
-        label("B", 61 + dx, 78.65, f"A{i} 1.5A")
-        label("B", 56.7 + dx, 72.4, "+")
+        label("B", 15 + dx, 73.3, f"C{i} 45W")
+        label("B", 61 + dx, 78.65, f"A{i} 5V 1.5A")
+        label("B", 56.4 + dx, 72.4, "+")
     label("B", 31.5, 2.1, "BOBTAIL", size=1.8)
     label("B", 31.5, 4.5, "USB 5 Gb/s")
+
+    # Face-up port key and rail identification for bring-up.
+    label("F", 80.4, 47, "BOBTAIL", size=2.1)
+    label("F", 92.4, 47.4, "5 Gb/s", size=1.25)
+    line("F", 74.5, 49.3, 95.5, 49.3, .25)
+    label("F", 77.4, 51.8, "C1  C2", size=1.15)
+    label("F", 89, 51.8, "PD  45W", size=1.15)
+    label("F", 77.4, 54.6, "A1  A2", size=1.15)
+    label("F", 89, 54.6, "CDP  5V  1.5A", size=1.15)
+    label("F", 46, 33.25, "HUB 1")
+    label("F", 72.4, 48, "HUB 2", angle=90)
+    label("F", 60.8, 30, "GL3224", angle=90)
+    label("B", 41.25, 57, "STM32G0B1")
+    label("F", 12, 16.4, "5V")
+    label("F", 29.4, 16.4, "1V2")
+    label("B", 16.3, 16.4, "3V3")
+    label("F", 10.55, 36, "PD 1")
+    label("F", 31.05, 36, "PD 2")
 
     # Marker candidates follow the pin, including a face flip before rotation.
     markers = []
@@ -74,14 +99,18 @@ def silk(parts: list[dict]) -> str:
             if pad["id"] != "1":
                 continue
             ref = part["ref"]
-            bar = ref.startswith("LED") or ref in {"D250", "D251", "D300", "D301", "D550"}
-            if bar or ref.startswith(("U", "Q")) or ref == "J550":
+            bar = ref.startswith("LED") or (
+                ref.startswith("D") and (pad.get("label") == "K" or (pad["net"] or "").startswith("LED_"))
+            )
+            if bar or ref.startswith(("U", "Q")) or (ref.startswith("D") and len(part["pads"]) > 2):
                 markers.append((side, x + dx, y + dy, w, h, dx, dy, bar))
 
     for face, x, y, w, h, dx, dy, bar in markers:
         offsets = [(1 if dx > 0 else -1, 0), (0, 1 if dy > 0 else -1)]
         if abs(dx) < abs(dy):
             offsets.reverse()
+        if dx and dy:
+            offsets.append((1 if dx > 0 else -1, 1 if dy > 0 else -1))
         for a, b in offsets[:1] if bar else offsets:
             gap = .34 if bar else .42
             u, v = x + a * (w / 2 + gap), y + b * (h / 2 + gap)
