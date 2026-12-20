@@ -1,0 +1,8 @@
+(footprint "SOD-123FL" (version 20250513) (generator "bobtail") (layer "F.Cu")
+(property "Reference" "REF**" (at 0 0.000000 0) (layer "F.Fab")  (effects (font (size 0.504000 0.504000) (thickness 0.080640)) ))
+(property "Value" "SOD-123FL" (at 0 0.000000 0) (layer "F.Fab") (hide yes) (effects (font (size 1.000000 1.000000) (thickness 0.160000)) ))
+(attr smd)
+(fp_rect (start -1.400000 -0.900000) (end 1.400000 0.900000) (stroke (width 0.05) (type default)) (fill no) (layer "F.Fab"))
+(pad "1" smd rect (at -1.425000 0.000000 0) (size 1.150000 1.450000) (layers "F.Cu" "F.Mask" "F.Paste") )
+(pad "2" smd rect (at 1.425000 0.000000 0) (size 1.150000 1.450000) (layers "F.Cu" "F.Mask" "F.Paste") )
+)
