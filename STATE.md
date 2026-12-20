@@ -1,4 +1,4 @@
 # 任务进度
 
-- 已选用 Python 3 和力扣接口 `Solution.levelOrder(root)`。
-- 已手动推演题面三个示例，结果均符合预期。
+- 已在 `solution.py` 中用 Python 3 实现 `Solution.levelOrder(root)`，提交为 `1566523`。
+- 使用 `python -B` 运行题面三个示例，依次返回 `[[3], [9, 20], [15, 7]]`、`[[1]]` 和 `[]`，均与预期相符。
