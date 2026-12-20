@@ -75,7 +75,7 @@ class Part:
     pins: dict
 
     def prepare(self, info):
-        self.prefix = re.match(r"[A-Za-z]+", self.ref).group()
+        self.prefix = re.match(r"[#A-Za-z]+", self.ref).group()
         self.simple = len(self.pins) == 2 and self.prefix in ("R", "C", "L", "FB", "F", "LED", "D")
         self.info = {str(k): v for k, v in info.items()}
         rows = (len(self.pins) + 1) // 2
@@ -87,15 +87,20 @@ class Part:
             side = -1 if i < rows else 1
             self.terminals[pad] = (side * (self.w + 3.81), (i % rows) * 2.54 - (rows - 1) * 1.27)
         key = re.sub(r"[^a-zA-Z0-9._+-]", "_", self.mpn)
-        self.name = f"{self.prefix}_{key}"
+        self.name = "PWR_FLAG" if self.prefix == "#FLG" else f"{self.prefix}_{key}"
 
     def library(self, qualified):
         lib = "HubParts:" if qualified else ""
         prefix = "LED" if self.footprint.startswith("LED_SMD:") else self.prefix
         shape = glyph(prefix) if self.simple else box(self.w, self.h)
         style = '(pin_numbers hide) (pin_names hide)' if self.simple else '(pin_names (offset 0.762))'
-        out = [f'(symbol "{lib}{self.name}" {style} (in_bom yes) (on_board yes)',
-               field("Reference", self.prefix, 0, self.h + 2.54),
+        flag = self.prefix == "#FLG"
+        if flag:
+            shape = line((-self.w, 0), (0, self.h), (self.w, 0), (0, -self.h), (-self.w, 0))
+            style = '(power) (pin_numbers hide) (pin_names hide)'
+        physical = "no" if flag else "yes"
+        out = [f'(symbol "{lib}{self.name}" {style} (in_bom {physical}) (on_board {physical})',
+               field("Reference", self.prefix, 0, self.h + 2.54, flag),
                field("Value", self.mpn, 0, -self.h - 2.54),
                field("Footprint", self.footprint, 0, 0, True),
                f'(symbol "{self.name}_0_1" {shape}) (symbol "{self.name}_1_1"']
@@ -108,9 +113,11 @@ class Part:
 
     def place(self, sheet, x, y):
         key = "part/" + self.ref
+        flag = self.prefix == "#FLG"
+        physical = "no" if flag else "yes"
         out = [f'(symbol (lib_id "HubParts:{self.name}") (at {x:g} {y:g} 0) (unit 1) '
-               f'(in_bom yes) (on_board yes) (dnp no) (uuid "{uid(key)}")',
-               field("Reference", self.ref, x, y - self.h - 1.27),
+               f'(in_bom {physical}) (on_board {physical}) (dnp no) (uuid "{uid(key)}")',
+               field("Reference", self.ref, x, y - self.h - 1.27, flag),
                field("Value", self.value, x, y + self.h + 1.27),
                field("Footprint", self.footprint, x, y, True),
                field("MPN", self.mpn, x, y, True),
@@ -150,7 +157,9 @@ def render(module, parts):
     anchors = [p for p in parts if len(p.pins) >= 6]
     groups = {p.ref: [p] for p in anchors}
     for p in parts:
-        if len(p.pins) < 6:
+        if p.prefix == "#FLG":
+            groups.setdefault("flags", []).append(p)
+        elif len(p.pins) < 6:
             if anchors:
                 near = min(anchors, key=lambda a: (p.x-a.x)**2 + (p.y-a.y)**2)
                 groups[near.ref].append(p)
@@ -185,6 +194,7 @@ def render(module, parts):
 
 def generate():
     pages, symbols, pin_info = {}, {}, {}
+    flags = 0
     for path in sorted(Path("modules").glob("*.py")):
         if path.stem.startswith("_"):
             continue
@@ -198,6 +208,11 @@ def generate():
             info = getattr(mod, "PIN_INFO", {}).get(p.ref)
             if info:
                 pin_info[p.mpn] = info
+        for net in sorted(getattr(mod, "POWER_FLAGS", ())):
+            flags += 1
+            parts.append(Part(f"#FLG{flags:03}", "PWR_FLAG", "", "", "PWR_FLAG", "",
+                              0, 0, 0, {"1": net}))
+            pin_info["PWR_FLAG"] = {"1": ("~", "power_out")}
     if not pages:
         raise ValueError("No modules found")
     for parts in pages.values():
@@ -239,7 +254,8 @@ def verify(pages):
     subprocess.run([cli, "sch", "erc", "-o", "reports/pre-erc.rpt", "Hub.kicad_sch"], check=True)
     netlist = "reports/Hub.xml"
     subprocess.run([cli, "sch", "export", "netlist", "--format", "kicadxml", "-o", netlist, "Hub.kicad_sch"], check=True)
-    expected = {(p.ref, pad): net for parts in pages.values() for p in parts
+    physical = [p for parts in pages.values() for p in parts if p.prefix != "#FLG"]
+    expected = {(p.ref, pad): net for p in physical
                 for pad, net in p.pins.items() if net is not None}
     actual = {(node.get("ref"), node.get("pin")): net.get("name")
               for net in ET.parse(netlist).findall("./nets/net")
@@ -248,7 +264,8 @@ def verify(pages):
                 if expected.get(k) != actual.get(k)]
     if mismatch:
         raise ValueError(len(mismatch), mismatch[:12])
-    print(f"{len(pages)} sheets, {sum(map(len, pages.values()))} components, {len(expected)} connected pins matched")
+    print(f"{len(pages)} sheets, {len(physical)} components, {len(expected)} connected pins matched")
+    subprocess.run([cli, "sch", "export", "pdf", "-o", "reports/Hub.pdf", "Hub.kicad_sch"], check=True)
 
 
 if __name__ == "__main__":
