@@ -61,7 +61,7 @@ def odd_capacitance(x, y, copper, er):
     return epsilon_0 * np.sum(g * np.square(voltage[i] - voltage[j]))
 
 
-def impedance(width, gap, step=0.005, extent=6.0):
+def odd_mode(width, gap, step=0.005, extent=6.0):
     if width <= 0 or gap <= 2 * MASK_TOP:
         raise ValueError("Expected positive width and separate mask overcoats")
     left = gap / 2
@@ -76,7 +76,11 @@ def impedance(width, gap, step=0.005, extent=6.0):
     er = np.where(ym < 0, ER, np.where(mask, MASK_ER, 1.0))
     loaded = odd_capacitance(x, y, copper, er)
     vacuum = odd_capacitance(x, y, copper, 1.0)
-    return 2 / (c * math.sqrt(loaded * vacuum))
+    return 2 / (c * math.sqrt(loaded * vacuum)), math.sqrt(loaded / vacuum) / c * 1e9
+
+
+def impedance(width, gap, step=0.005, extent=6.0):
+    return odd_mode(width, gap, step, extent)[0]
 
 
 if __name__ == "__main__":

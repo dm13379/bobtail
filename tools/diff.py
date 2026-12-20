@@ -23,6 +23,8 @@ from scipy.optimize import linear_sum_assignment
 from scipy.spatial import cKDTree
 from shapely import LineString, Point, STRtree, box
 
+from diff_report import measure
+
 BUILD = Path("build")
 WIDTH = .215
 NECK = .11
@@ -66,6 +68,22 @@ def obstacles(pads, labels, parts):
             x = part["x"]
             y = 0 if part["y"] < 40 else 74.37
             yield [1, -1, x-3.5, y, x+3.5, y+5.63, 0, 0]
+    # Keep both supply escapes at the upstream end of hub 2 open.
+    for pad in pads:
+        if pad["ref"]=="U2" and pad["id"] in ("43","44"):
+            x = pad["x"] - (.7 if pad["id"]=="43" else 1.05)
+            y = pad["y"]
+            yield [3, labels[pad["net"]], x,y,x,y,.20,0]
+    # Stagger the host connector power and CC escapes around the USB 2.0
+    # crossover. The mux supply also needs a via between the two common lanes.
+    for x,y in [(47,15.55),(47.25,6.1),(44.75,6.1),(45.25,6.45),(47,6.90),
+                (42.05,27.80),(38.75,60.35)]:
+        yield [3,-1,x,y,x,y,.20,0]
+    yield [2,-1,43.4,4.95,45.4,4.95,.08,0]
+
+    yield [2,-1,46.7,3.55,49.05,5,.09,0]
+    yield [2,-1,46.7,5.6,46.7,6.6,.20,0]
+    yield [2,-1,46.70,6.60,47,6.90,.20,1]
 
 
 @dataclass
@@ -184,7 +202,7 @@ class Copper:
         return all(self.net[z][index] == net for index in near)
 
 
-def tune(legs, mates, net, copper):
+def tune(legs, mates, net, copper, margin=.15, flat=.50):
     # A shallow 45° jog adds 2*(sqrt(2)-1)*height. Prefer already uncoupled
     # sections, leave the straightest part of each coupled run intact.
     deficit = sum(t.length for t in mates)-sum(t.length for t in legs)
@@ -198,7 +216,7 @@ def tune(legs, mates, net, copper):
                 continue
             for a,b in itertools.pairwise(points):
                 length = math.dist(a,b)
-                if length < 1:
+                if length < 2*margin+flat+.2:
                     continue
                 d = mate.query([(a[0]+b[0])/2,(a[1]+b[1])/2,z])[0]
                 candidates.append((length + 2*(d>.44),leg,z,points,a,b))
@@ -206,15 +224,15 @@ def tune(legs, mates, net, copper):
         length = math.dist(a,b)
         ux,uy = ((b[i]-a[i])/length for i in range(2))
         target = deficit/(2*(math.sqrt(2)-1))
-        height = min(1.05, target, (length-.85)/2)
+        height = min(1.05, target, (length-flat-2*margin-.05)/2)
         while height > .1:
-            footprint = 2*height+.5
-            offset = length-footprint-.30
+            footprint = 2*height+flat
+            offset = length-footprint-2*margin
             found = False
-            for u in np.linspace(.15,.15+offset,1+math.ceil(max(offset,0)/.25)):
+            for u in np.linspace(margin,margin+offset,1+math.ceil(max(offset,0)/.25)):
                 for sign in (-1,1):
                     extra = [[round(a[0]+ux*t-uy*w*sign,6), round(a[1]+uy*t+ux*w*sign,6)]
-                             for t,w in [(u,0),(u+height,height),(u+height+.5,height),(u+footprint,0)]]
+                             for t,w in [(u,0),(u+height,height),(u+height+flat,height),(u+footprint,0)]]
                     line = LineString(extra)
                     if not copper.free(z, net, line):
                         continue
@@ -229,6 +247,8 @@ def tune(legs, mates, net, copper):
                     deficit -= line.length-footprint
                     if deficit <= .1:
                         return
+                    if height == 1.05 and length > 5:
+                        return tune(legs, mates, net, copper, margin, flat)
                     found = True
                     break
                 if found:
@@ -236,6 +256,39 @@ def tune(legs, mates, net, copper):
             if found:
                 break
             height -= .1
+    if flat > .2:
+        tune(legs, mates, net, copper, .04, .18)
+
+
+def trim(legs):
+    """Hand-fitted 45° launches where the AC land or mux sets the skew."""
+    def replace(net, layer, points, exit_points=None):
+        if net not in legs:
+            return
+        via = [points[-1]] if exit_points else []
+        tracks = [(layer, WIDTH, points)]
+        if exit_points:
+            tracks.append((1-layer, WIDTH, [points[-1],*exit_points]))
+        for i,leg in enumerate(legs[net]):
+            if leg.tracks[0][2][0] == points[0] and leg.tracks[-1][2][-1] == tracks[-1][2][-1]:
+                length = sum(LineString(line).length for _,_,line in tracks)
+                legs[net][i] = PathLeg(tracks, via, interpolate(tracks), length, 0)
+                return
+        raise ValueError(f"Revisit manual launch after moving an endpoint on {net}")
+
+    replace("HOST_TX1_N",0,[[46.5,9.75],[46.5,10.42],[46.78,10.70],[47.35,10.70]])
+    replace("HOST_TX2_AC_P",0,[[45.8,12.55],[45.8,12.275],[44.325,10.8]],[[44.25,10.8]])
+    replace("HOST_RX1_N",1,[[46.5,8.75],[46.65,8.9],[46.65,9.2],[48.05,10.6],
+                          [48.05,12.8],[48.6,13.35]],[[48.2,13.35]])
+    replace("HOST_RX1_P",1,[[47,8.75],[47,9.05],[47.106066,9.156066],[47.763604,9.156066],
+                          [48.117157,9.509619],[48.117157,10.167157],[48.4,10.45],[48.4,10.6],
+                          [48.775,10.975],[48.775,11.475],[48.4,11.85],[48.4,12.3],[48.65,12.55]],
+                          [[48.25,12.95]])
+    for port,x in [("C1",16),("C2",38)]:
+        replace(port+"_TX2_AC_P",0,[[x+.75,62.65],[x+.75,62.9],[x+1.6,63.75],
+                                  [x+1.6,64.6],[x+1.95,64.95]])
+        replace(port+"_TX2_AC_N",0,[[x+.25,62.65],[x+.4,62.8],[x+.4,63.05],
+                                  [x+1.25,63.9],[x+1.25,64.75],[x+1.05,64.95]])
 
 
 class Router:
@@ -249,6 +302,29 @@ class Router:
         self.propose = propose
         self.swaps = []
         self.endpoints = [(p["x"], p["y"], int(obs[0])) for p, obs in zip(pads, self.obs)]
+
+    def typec(self, name, pairs):
+        # The opposed USB 2.0 rows at the Molex connector require a crossover.
+        # Bridge D+ on F and D- on B. Filled vias at B6/B7 also feed the ESD.
+        a = next(p for p in pairs if self.pads[p[0]]["id"] == "A6")
+        b = next(p for p in pairs if self.pads[p[0]]["id"] == "B6")
+        xp,yp = self.endpoints[b[0]][:2]
+        sign = 1 if yp<40 else -1
+        def coord(u,v):
+            return [round(xp+(u+.25)*sign,3), round(yp+v*sign,3)]
+        p = [(0,WIDTH,[coord(.5,1.30),coord(-.25,.55),coord(-.25,-.1)])]
+        n = [(0,WIDTH,[coord(-.5,1.30),coord(-.40,1.20),coord(-.40,1.05)]),
+             (1,WIDTH,[coord(-.4,1.05),coord(-.40,.85),coord(.25,.20)])]
+        for net,tg,pin in [(name+"_P",p,b[0]),(name+"_N",n,b[1])]:
+            holes = [tg[-1][2][-1]]
+            if len(tg)>1:
+                holes.append(tg[0][2][-1])
+                self.endpoints[a[1]] = (*holes[1],2)
+            leg = PathLeg(tg,holes,interpolate(tg),sum(LineString(t[2]).length for t in tg),0)
+            self.obs = np.vstack((self.obs,list(leg.geometry(self.labels[net]))))
+            self.endpoints[pin] = (*holes[0],2)
+            self.legs[net].append(leg)
+        return a,b
 
     def route(self, obs, start, end, net, mode, guide, margin=4.5):
         if guide:
@@ -326,25 +402,26 @@ class Router:
         return True
 
     def report(self):
-        tracks, vias, rows = [], [], []
+        tracks, vias = [], []
         copper = Copper(self.obs)
         for net, legs in self.legs.items():
             mate = net[:-1]+("N" if net.endswith("P") else "P")
             tune(legs, self.legs[mate], self.labels[net], copper)
+        if not self.propose:
+            trim(self.legs)
         for net, legs in self.legs.items():
             for leg in legs:
                 for layer, width, points in leg.tracks:
-                    tracks.append(dict(net=net, layer=3*layer, width=width, points=points))
+                    # The USB-A contacts exit on 2 mm pitch. Their first
+                    # parallel section needs wider traces than the main run.
+                    if net.startswith(("A1_TX","A1_RX","A2_TX","A2_RX")) and points[0][1]==67.35:
+                        tracks.append(dict(net=net, layer=3*layer, width=.413, points=points[:2]))
+                        tracks.append(dict(net=net, layer=3*layer, width=.386, points=points[1:]))
+                    else:
+                        tracks.append(dict(net=net, layer=3*layer, width=width, points=points))
                 for x, y in leg.vias:
                     vias.append(dict(net=net, x=x, y=y, size=.45, drill=.20))
-            if net.endswith("_P"):
-                opposite = self.legs[net[:-1]+"N"]
-                p, n = [sum(leg.length for leg in group) for group in (legs, opposite)]
-                v1, v2 = [sum(len(leg.vias) for leg in group) for group in (legs, opposite)]
-                narrow = sum(leg.narrow for leg in legs+opposite)
-                free = sum(uncoupled(a, b)+uncoupled(b, a) for a,b in zip(legs, opposite))
-                rows.append([net[:-2], p, n, abs(p-n), v1, v2, narrow, 100*(1-free/(p+n))])
-        return dict(tracks=tracks, vias=vias), rows
+        return dict(tracks=tracks, vias=vias)
 
 
 def main():
@@ -357,27 +434,47 @@ def main():
     parts = json.loads((args.input/"parts.json").read_text(encoding="utf-8"))
     model = Router(pads, parts, args.propose)
     groups = list(terminals(pads, args.links))
+    bridges = {name:model.typec(name,pairs) for name,pairs in groups if name=="HOST_D"}
     def priority(item):
         name, pairs = item
         size = max(math.dist(model.midpoint(a)[:2], model.midpoint(b)[:2]) for a,b in itertools.combinations(pairs, 2))
         return "_D" in name, size
     missed = []
     for name, pairs in sorted(groups, key=priority):
-        ok = model.group(name, pairs)
+        if name in bridges:
+            a,b = bridges[name]
+            local = [p for p in pairs if pads[p[0]]["ref"].startswith("D")]
+            remote = [p for p in pairs if p not in [a,b,*local]]
+            ok = model.group(name,[b,*local])
+            ext = min(local,key=lambda p:pads[p[0]]["y"])
+            for i,points in enumerate([
+                [[45.75,3.7],[45.75,3.15],[46.3,2.60],[49.35,2.60]],
+                [[46.25,3.7],[46.25,3.15],[46.45,2.95],[49.35,2.95]],
+            ]):
+                net=name+("_N" if i else "_P")
+                tg = [(1,WIDTH,points)]
+                leg = PathLeg(tg,[],interpolate(tg),LineString(points).length,0)
+                model.obs = np.vstack((model.obs,list(leg.geometry(model.labels[net]))))
+                model.endpoints[ext[i]] = (*points[-1],2)
+                model.legs[net].append(leg)
+            ok = ok and model.group(name,[ext,*remote])
+        else:
+            ok = model.group(name, pairs)
         if not ok:
             missed.append(name)
         else:
             legs = model.legs[name+"_P"] + model.legs[name+"_N"]
             print(f"{name:16s} {sum(l.length for l in legs)/2:6.2f} mm, {sum(len(l.vias) for l in legs)} vias", flush=True)
-    routes, rows = model.report()
+    print("Pairs:", len(groups), "Swapped pads:", len(model.swaps), "Missing:", missed)
+    if missed and not args.propose:
+        raise SystemExit(1)
+    routes = model.report()
     prefix = "diff-candidate" if args.propose else "diff"
+    if not missed:
+        measure(routes,{name for name,_ in groups},args.input/prefix,pads)
     (args.input/f"{prefix}.json").write_text(json.dumps(routes))
-    (args.input/f"{prefix}.csv").write_text(
-        "prefix,p_mm,n_mm,delta_mm,p_vias,n_vias,neck_total_mm,coupled_percent\n"
-        + "".join(",".join(f"{n:.4f}" if isinstance(n, float) else str(n) for n in row)+"\n" for row in rows))
     if args.propose:
         (args.input/"diff-swaps.json").write_text(json.dumps(model.swaps))
-    print("Pairs:", len(groups), "Swapped pads:", len(model.swaps), "Missing:", missed)
 
 
 if __name__ == "__main__":
