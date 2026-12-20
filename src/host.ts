@@ -39,9 +39,9 @@ const mux: Part = {
   }),
 }
 
-// DQA pins 6/7/9/10 have no internal connection. Carry each SS line across
+// DQA pins 6/7/9/10 have no internal connection. Carry each signal across
 // both copper lands. Pins 1/2/4/5 provide the actual shunt protection.
-function esd(ref: string, x: number, y: number, side: "F" | "B", nets: string[], through: boolean): Part {
+function esd(ref: string, x: number, y: number, side: "F" | "B", nets: string[]): Part {
   const signals = [nets[0], nets[1], "GND", nets[2], nets[3]]
   return {
     ref, value: "TPD4E05U06", mpn: "TPD4E05U06DQAR", lcsc: "C138714",
@@ -53,7 +53,7 @@ function esd(ref: string, x: number, y: number, side: "F" | "B", nets: string[],
         id: String(i + 1), x: i < 5 ? -0.4175 : 0.4175, y: (j - 2) * 0.5,
         w: 0.565, h: j === 2 ? 0.4 : 0.25, shape: "roundrect",
         label: j === 2 ? "GND" : i < 5 ? "IO" + (i + 1) : "NC",
-        net: i < 5 || through || j === 2 ? signals[j] : null,
+        net: signals[j],
       }
     }),
   }
@@ -76,9 +76,9 @@ function decoupling(ref: string, x: number, y: number, rot: number, n1: string, 
 const host: Part[] = [
   typec("J150", 46, "top", "HOST", section),
   mux, sense,
-  esd("D150", 46, 9.35, "F", ["HOST_TX1_P", "HOST_TX1_N", "HOST_RX2_N", "HOST_RX2_P"], true),
-  esd("D151", 46, 8.35, "B", ["HOST_TX2_P", "HOST_TX2_N", "HOST_RX1_N", "HOST_RX1_P"], true),
-  { ...esd("D152", 45.25, 4.1, "B", ["HOST_D_N", "HOST_D_P", "HOST_CC1", "HOST_CC2"], false), rot: 90 },
+  esd("D150", 46, 9.35, "F", ["HOST_TX1_P", "HOST_TX1_N", "HOST_RX2_N", "HOST_RX2_P"]),
+  esd("D151", 46, 8.35, "B", ["HOST_TX2_P", "HOST_TX2_N", "HOST_RX1_N", "HOST_RX1_P"]),
+  { ...esd("D152", 45.25, 4.1, "B", ["HOST_D_N", "HOST_D_P", "HOST_CC1", "HOST_CC2"]), rot: 90 },
   {
     ref: "D153", value: "TVS 6V", mpn: "ESD5Z6.0T1G", lcsc: "C82323", section,
     footprint: "SOD-523", body: [1.2, 0.8], x: 48.4, y: 4.1, side: "B", rot: 180,

@@ -16,6 +16,6 @@ U150 使用 `PD_SCL`、`PD_SDA`，7 位地址 `0x47`。`HOST_ATT_N` 只提示状
 
 ## 数据链路
 
-U1 的两对 SuperSpeed 信号直接连接 U150 公共端。按 TI §7.1 和图 7-3，发送端偏置需传到开关。C150 至 C153 各 100 nF，分别串在开关与插座之间的两组 TX 上。RX 由 U1 接收端提供偏置。D150 和 D151 保护两组 SuperSpeed 信号，D152 保护两根 CC 和两根 USB 2.0 数据线。D150、D151 的直通连接需要铜箔跨接，参见 [TI TPD4E05U06 表 4-2](https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf)。U150 的 0.4 mm 间距焊盘加宽至 0.25 mm，八个拐角焊盘缩短并向外偏置，投产前应与贴片厂核对钢网。
+U1 的两对 SuperSpeed 信号直接连接 U150 公共端。按 TI §7.1 和图 7-3，发送端偏置需传到开关。C150 至 C153 各 100 nF，分别串在开关与插座之间的两组 TX 上。RX 由 U1 接收端提供偏置。D150 和 D151 保护两组 SuperSpeed 信号，D152 保护两根 CC 和两根 USB 2.0 数据线。三颗保护器的 1、2、4、5 脚都需用铜箔分别跨接至 10、9、7、6 脚，参见 [TI TPD4E05U06 表 4-2](https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf)。U150 的 0.4 mm 间距焊盘加宽至 0.25 mm，八个拐角焊盘缩短并向外偏置，投产前应与贴片厂核对钢网。
 
 三只 Type-C 口共用 [Molex 1054500101](https://www.molex.com/en-us/products/part-detail/1054500101)，支持 24 触点和 5 A。封装采用 KiCad 10 的 `USB_C_Receptacle_Molex_105450-0101` 几何，管脚分配和正面禁布区见 [Molex SD-105450-001 第 2 页](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/105/105450/1054500101_sd.pdf)。要求装配时对四只接地镀槽焊接外壳，并核对伸入 PCB 的插脚可焊性。
