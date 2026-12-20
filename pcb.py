@@ -71,9 +71,12 @@ def mechanical(board, add):
         zone.SetDoNotAllowPads(True)
         zone.SetDoNotAllowZoneFills(True)
         zone.SetDoNotAllowFootprints(False)
-        for k in range(64):
-            theta = math.tau*k/64
-            zone.AppendCorner(point(x+3.51*math.cos(theta), y+3.51*math.sin(theta)), -1)
+        # 只在螺钉头部周边禁布，中心给 Ø3.2 mm 的 NPTH 本体留空。
+        for radius in (3.51, 1.65):
+            hole = -1 if radius == 3.51 else zone.Outline().NewHole()
+            for k in range(64):
+                theta = math.tau*k/64
+                zone.AppendCorner(point(x+radius*math.cos(theta), y+radius*math.sin(theta)), hole)
         board.Add(zone)
 
 
