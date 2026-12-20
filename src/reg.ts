@@ -85,9 +85,9 @@ const parts: Part[] = [
 
 const rails = [
   { n: 451, v: "V5", sw: "SW5V", x: 12, side: "F", l: "4R7", code: "C408447",
-    upper: ["90.9k", "RT0402BRE0790K9L", "C853429"], lower: ["16.9k", "PTFR0402B16K9N9", "C2693057"] },
+    upper: ["90.9k", "CPF0402B90K9E1", "C2079068"], lower: ["16.9k", "PTFR0402B16K9N9", "C2693057"] },
   { n: 452, v: "V1V2", sw: "SW12", x: 27.8, side: "F", l: "2R2", code: "C408445",
-    upper: ["49.9k", "PTFR0402B49K9N9", "C2692755"], lower: ["100k", "AT0402BRD07100KL", "C850764"] },
+    upper: ["49.9k", "PTFR0402B49K9N9", "C2692755"], lower: ["91k", "RT0402BRD0791KL", "C852952"] },
   { n: 453, v: "V3V3", sw: "SW33", x: 16, side: "B", l: "3R3", code: "C408446",
     upper: ["75k", "AR02BTC7502", "C319479"], lower: ["24k", "PTFR0402B24K0P9", "C5382586"] },
 ] as const

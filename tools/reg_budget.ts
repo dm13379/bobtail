@@ -20,6 +20,12 @@ const pLimit = ilim * (vin - ilim * inputOhms)
 const total = r(450) + r(451) + r(452)
 console.log("输入开启和过压关断 (V)", 1.2 * total / (r(451) + r(452)), 1.2 * total / r(452))
 console.log("限流估计下界 (A)、相应母线可用功率 (W)", ilim, pLimit)
+for (const sign of [-1, 1]) {
+  const top = r(471) * (1 + sign * 0.001)
+  const bottom = r(472) * (1 - sign * 0.001)
+  const rail = 0.8 * (1 + sign * 0.01) * (1 + top / bottom) + sign * top * 0.0001
+  console.log("U452 25 °C 基准、分压与反馈偏流估计边界 (V)", rail)
+}
 for (const [n, vo, khz] of [[451, v5, 500], [452, v12, 400], [453, v33, 500]]) {
   const ripple = vo * (1 - vo / vin) * 1000 / (khz * number("L" + n, "uH"))
   console.log(`U${n} 输出 ${vo.toFixed(4)} V，连续导通电感纹波 ${ripple.toFixed(3)} A p-p`)
