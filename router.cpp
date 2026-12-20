@@ -258,6 +258,9 @@ int main() {
     while(cin>>id>>mask>>px>>py>>l>>t>>w>>h>>oval>>thermal) {
         double r=oval?min(w,h)/2000:0;
         obstacle(id,mask,(l+w/2)/1000,(t+h/2)/1000,w/2000-r,h/2000-r,r,mask&4);
+        // A drill flag accompanies the outer copper bits. Enclose the slot or
+        // hole within its pad envelope before applying the 0.30 mm inner rule.
+        if(mask&4) obstacle(id,4,(l+w/2)/1000,(t+h/2)/1000,w/2000-r,h/2000-r,r+200,false);
         mask&=3;
         if(id && mask) {
             int p=int(round(px/50000))+W*int(round(py/50000));
