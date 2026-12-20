@@ -106,16 +106,42 @@ console.log("Minimum different-net SMD gap (mm)",nm(minimum)/1e6)
 
 if (routes) {
   const layers = ["top","inner1","inner2","bottom"]
-  const actual = ofType("pcb_trace").map(t => JSON.stringify([nets.get(t.source_trace_id!),t.route.map(p => {
-    assert(p.route_type==="wire")
-    return [p.layer,nm(p.width),physical(p.x,p.y)]
-  })]))
-  const expected = routes.tracks.map(t => JSON.stringify([t.net,t.points.map(([x,y]) =>
-    [layers[t.layer],nm(t.width),point(x,y)])]))
-  assert.deepEqual(actual.sort(),expected.sort())
-  const vias = ofType("pcb_via").map(v => [nets.get(v.source_net_id!),physical(v.x,v.y),v.hole_diameter,v.outer_diameter].join(":"))
+  const traceNets = new Map(ofType("pcb_trace").map(t => [t.pcb_trace_id,nets.get(t.source_trace_id!)]))
+  // A branch may terminate at a pad part-way along a straight run. Prove
+  // exact coverage in order, admitting only collinear intermediate contacts.
+  const actual = ofType("pcb_trace").flatMap(t => t.route.flatMap((p,i) => {
+    const q = t.route[i+1]
+    if(p.route_type!=="wire" || q?.route_type!=="wire") return []
+    assert.equal(p.layer,q.layer)
+    assert.equal(p.width,q.width)
+    return [{net:traceNets.get(t.pcb_trace_id),layer:p.layer,width:p.width,
+      from:physical(p.x,p.y),x:q.x+50,y:40-q.y}]
+  }))
+  let k=0
+  for (const t of routes.tracks) for(let j=1;j<t.points.length;j++) {
+    let [x,y]=t.points[j-1]
+    const [ex,ey]=t.points[j]
+    while (point(x,y)!==point(ex,ey)) {
+      const seg=actual[k++]
+      assert.equal(seg.net,t.net)
+      assert.equal(seg.layer,layers[t.layer])
+      assert.equal(seg.width,t.width)
+      assert.equal(seg.from,point(x,y))
+      const dx=ex-x, dy=ey-y
+      assert(Math.abs(dx*(seg.y-y)-dy*(seg.x-x)) < 1e-8)
+      const progress=dx*(seg.x-x)+dy*(seg.y-y)
+      assert(progress>0 && progress<=dx*dx+dy*dy+1e-8)
+      x=seg.x
+      y=seg.y
+    }
+  }
+  assert.equal(k,actual.length)
+  const vias = ofType("pcb_via").map(v => {
+    assert.deepEqual([...v.layers].sort(), [...layers].sort())
+    return [nets.get(v.source_net_id!) ?? traceNets.get(v.pcb_trace_id!),physical(v.x,v.y),v.hole_diameter,v.outer_diameter].join(":")
+  })
   assert.deepEqual(vias.sort(),routes.vias.map(v => [v.net,point(v.x,v.y),v.drill,v.size].join(":")).sort())
-  console.log(actual.length,"routed tracks,",vias.length,"vias")
+  console.log(routes.tracks.length,"routed tracks,",actual.length,"segments,",vias.length,"vias")
 }
 const output = routes ? "hardware/bobtail.circuit.json" : "build/placement.circuit.json"
 await Bun.write(output, JSON.stringify(elements))
