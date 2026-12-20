@@ -1,0 +1,11 @@
+# 本地测量数据和诊断
+/raw/
+*.etl
+*.etl.zip
+*.dmp
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
