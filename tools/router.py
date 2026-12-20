@@ -71,7 +71,7 @@ def breakout(pads, copper):
         # The corridor between the MCU leads and its bypass capacitors is
         # 0.39 mm, leaving less than 0.1 mm of freedom for a 0.1 mm trace.
         dict(net=port_power["net"], layer=3, width=.10, points=[
-            [enable["x"], enable["y"]], [39, 43.8], [38.85, 43.65], [36, 43.65],
+            [port_power["x"], port_power["y"]], [39, 43.8], [38.85, 43.65], [36, 43.65],
         ]),
     ])
 
