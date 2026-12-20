@@ -9,6 +9,10 @@ V33 = .6 * (1 + 45.3 / 10)
 
 
 def budget():
+    for top in (54200, 55000):
+        low = .792 * (1 + top*.999/10010) - top*1.001*1e-7
+        high = .808 * (1 + top*1.001/9990) + top*1.001*1e-7
+        print(f"Rtop={top}ohm: {low:.5f}..{high:.5f}V, A distribution allowance {(low-4.75-1.5*.135)*1000:.2f}mV")
     rows = {}
     report = Path(__file__).parent / "docs" / "dc-drop.md"
     for line in report.read_text(encoding="utf-8-sig").splitlines():
@@ -33,7 +37,8 @@ def budget():
         print(f"U40{n}: {1.2-rows['+1V2', f'U40{n}'][1]:.5f}V")
         copper = loss(*(f"PD{n}_{suffix}" for suffix in ("OUT","IN","FUSED","VBUS"))) / 9
         pd_r.append(copper + .020 + .045)
-        print(f"C{n}: copper={1000*copper:.3f}mOhm, path loss at 3A={9*pd_r[-1]:.4f}W")
+        print(f"C{n}: copper={1000*copper:.3f}mOhm, path loss at 3A={9*pd_r[-1]:.4f}W, "
+              f"nearest CDC code={round(pd_r[-1]/.02)}")
     p12 = 1.2 * 1.8
     p33 = V33 * 1.8
     # Hold the U103 output power constant at the input voltage from the mesh.
