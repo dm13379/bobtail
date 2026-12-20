@@ -1,0 +1,4 @@
+﻿run,window_us,running_us,ready_us,blocked_us,unsplit_us,dpc_us,game_context_us
+trace-base-cold,4452639,4296334,4732,150741,633,45684,5544
+trace-base-warm,4211904,4075581,3652,132216,245,47363,5435
+trace-direct,4522769,4321889,4762,195223,674,69625,5323
