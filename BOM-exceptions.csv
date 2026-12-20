@@ -1,0 +1,25 @@
+﻿位号,单板数量,参数,封装,制造商,制造商型号,嘉立创编号,核查状态,该编号海外库存,网页型号,网页品牌,网页封装,库类型,装配模式,查询时间UTC,来源,例外事项
+"Y401,Y402",2,25MHz 12pF,Crystal:Crystal_SMD_SeikoEpson_TSX3225-4Pin_3.2x2.5mm,EPSON,TSX-3225 25.0000MF10Z-W6,C7366839,缺货，需外采或等补货,0,TSX-3225 25.0000MF10Z-W6,Seiko Epson,SMD3225-4P,expand,manualWeld,2026-12-20T14:48:00+00:00,https://jlcpcb.com/partdetail/C7366839,缺货，需外采或等补货；核实装配方式及手焊需求
+J301,1,SWD,Connector_PinHeader_1.27mm:PinHeader_2x05_P1.27mm_Vertical,Samtec,FTSH-105-01-L-D,,无有效编号，待匹配或外采,,,,,,,,,无有效编号，待匹配或外采；核实装配方式及手焊需求
+"R311,R312,R313,R314,R315,R316,R317,R318,R319",9,470R 1%,Resistor_SMD:R_0402_1005Metric,UNI-ROYAL,CQ02WGF4700TCE,C966780,缺货，需外采或等补货,0,CQ02WGF4700TCE,UNI-ROYAL(Uniroyal Elec),0402,expand,smtWeld,2026-12-20T14:48:00+00:00,https://jlcpcb.com/partdetail/C966780,缺货，需外采或等补货
+D302,1,Red,LED_SMD:LED_0603_1608Metric,Everlight,19-217/R6C-AL1M2VY/3T,C72044,缺货，需外采或等补货,0,19-217/R6C-AL1M2VY/3T,Everlight Elec,0603,expand,smtWeld,2026-12-20T14:47:59+00:00,https://jlcpcb.com/partdetail/C72044,缺货，需外采或等补货；采购受限
+"D305,D307",2,Blue,LED_SMD:LED_0603_1608Metric,Everlight,19-217/BHC-ZL1M2RY/3T,C72041,缺货，需外采或等补货,0,19-217/BHC-ZL1M2RY/3T,Everlight Elec,0603,expand,smtWeld,2026-12-20T14:47:59+00:00,https://jlcpcb.com/partdetail/C72041,缺货，需外采或等补货
+"U601,U651",2,TPS259470LRPWR,Custom:RPW0010A,Texas Instruments,TPS259470LRPWR,C3662793,不足一板,1,TPS259470LRPWR,Texas Instruments,VQFN-10-HR(2x2),expand,smtWeld,2026-12-20T14:47:55+00:00,https://jlcpcb.com/partdetail/C3662793,不足一板
+"U602,U652",2,TCPP02-M18,Custom:TCPP02_QFN18,STMicroelectronics,TCPP02-M18,C3662929,缺货，需外采或等补货,0,TCPP02-M18,STMicroelectronics,QFN-18(3.5x3.5),expand,smtWeld,2026-12-20T14:47:56+00:00,https://jlcpcb.com/partdetail/C3662929,缺货，需外采或等补货
+"U603,U653",2,TPS2052BDGNR,Package_SO:HVSSOP-8-1EP_3x3mm_P0.65mm_EP1.57x1.89mm,Texas Instruments,TPS2052BDGNR,C129369,缺货，需外采或等补货,0,TPS2052BDGNR,Texas Instruments,HVSSOP-8-3mm,expand,smtWeld,2026-12-20T14:50:49+00:00,https://jlcpcb.com/partdetail/C129369,缺货，需外采或等补货
+"R618,R619,R668,R669",4,1K 1%,Resistor_SMD:R_0402_1005Metric,Yageo,RC0402FR-071KL,C2935237,缺货，需外采或等补货,0,RC0402FR-071KL,YAGEO,0402,expand,smtWeld,2026-12-20T14:50:52+00:00,https://jlcpcb.com/partdetail/C2935237,缺货，需外采或等补货；采购受限
+"J800,J801",2,USB-C PD Source,Connector_USB:USB_C_Receptacle_Molex_105450-0101,Molex,1054500101,C134092,页面库存满足一板,124501,1054500101,MOLEX,SMD,expand,smtWeld,2026-12-20T14:47:48+00:00,https://jlcpcb.com/partdetail/C134092,特殊费用
+"J802,J803",2,USB-A CDP,Connector_USB:USB3_A_Receptacle_Wuerth_692122030100,Würth Elektronik,692122030100,,无有效编号，待匹配或外采,,,,,,,,,无有效编号，待匹配或外采；核实装配方式及手焊需求
+"R800,R801",2,15.4k 1%,Resistor_SMD:R_0402_1005Metric,Bourns,CR0402-FX-1542GLF,C2085220,缺货，需外采或等补货,0,CR0402-FX-1542GLF,BOURNS,0402,expand,smtWeld,2026-12-20T14:50:48+00:00,https://jlcpcb.com/partdetail/C2085220,缺货，需外采或等补货
+J100,1,24V 8A 5.5x2.1,Connector_BarrelJack:BarrelJack_CUI_PJ-063AH_Horizontal,Same Sky,PJ-063AH,C22434582,页面库存满足一板,205,PJ-063AH,Same Sky/CUl,Plugin,expand,manualWeld,2026-12-20T14:50:27+00:00,https://jlcpcb.com/partdetail/C22434582,核实装配方式及手焊需求
+F100,1,8A 32V,Fuse:Fuse_1206_3216Metric,Littelfuse,1206SFF800F/32-2,,无有效编号，待匹配或外采,,,,,,,,,无有效编号，待匹配或外采；核实装配方式及手焊需求
+"Q100,Q101",2,60V N-MOS,Package_SO:PowerPAK_SO-8_Single,Vishay,SIR4608LDP-T1-GE3,C6488342,页面库存满足一板,18,SIR4608LDP-T1-GE3,Vishay Intertech,PowerPAKSO-8,expand,manualWeld,2026-12-20T14:50:38+00:00,https://jlcpcb.com/partdetail/C6488342,核实装配方式及手焊需求
+R100,1,392K 0.1%,Resistor_SMD:R_0603_1608Metric,Yageo,RT0603BRD07392KL,,无有效编号，待匹配或外采,,,,,,,,,无有效编号，待匹配或外采；核实装配方式及手焊需求
+"C103,C104,C110",3,10u 50V,Capacitor_SMD:C_1206_3216Metric,Murata,GRM31CR71H106KA12L,,无有效编号，待匹配或外采,,,,,,,,,无有效编号，待匹配或外采；核实装配方式及手焊需求
+R105,1,54K2 0.1%,Resistor_SMD:R_0603_1608Metric,Yageo,RT0603BRD0754K2L,,无有效编号，待匹配或外采,,,,,,,,,无有效编号，待匹配或外采；核实装配方式及手焊需求
+J501,1,SD full size,Connector_Card:SD_TE_2041021,Würth Elektronik,693063010911,C5518438,缺货，需外采或等补货,0,693063010911,Wurth Elektronik,SMD,expand,smtWeld,2026-12-20T14:50:15+00:00,https://jlcpcb.com/partdetail/C5518438,缺货，需外采或等补货
+"C511,C512",2,30pF,Capacitor_SMD:C_0402_1005Metric,Murata,GRM1555C1H300JA01D,,无有效编号，待匹配或外采,,,,,,,,,无有效编号，待匹配或外采；核实装配方式及手焊需求
+R502,1,22 1%,Resistor_SMD:R_0402_1005Metric,Uniroyal,0402WGF22R0TCE,,无有效编号，待匹配或外采,,,,,,,,,无有效编号，待匹配或外采；核实装配方式及手焊需求
+J201,1,USB-C UFP,Connector_USB:USB_C_Receptacle_Molex_105450-0101,MOLEX,1054500101,C134092,页面库存满足一板,124501,1054500101,MOLEX,SMD,expand,smtWeld,2026-12-20T14:47:48+00:00,https://jlcpcb.com/partdetail/C134092,特殊费用
+U202,1,SN74LVC1G17,Package_TO_SOT_SMD:SOT-23-5,Texas Instruments,SN74LVC1G17DBVR,C7836,缺货，需外采或等补货,0,SN74LVC1G17DBVR,Texas Instruments,SOT-23-5,expand,smtWeld,2026-12-20T14:48:00+00:00,https://jlcpcb.com/partdetail/C7836,缺货，需外采或等补货
+U203,1,SN74LVC2G66,Package_SO:VSSOP-8_2.3x2mm_P0.5mm,Texas Instruments,SN74LVC2G66DCUR,C181970,缺货，需外采或等补货,0,SN74LVC2G66DCUR,Texas Instruments,VSSOP-8-0.5mm,expand,smtWeld,2026-12-20T14:47:51+00:00,https://jlcpcb.com/partdetail/C181970,缺货，需外采或等补货

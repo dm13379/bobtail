@@ -46,12 +46,16 @@ def main():
     groups = defaultdict(list)
     seen = set()
     demand = Counter()
+    with (ROOT / "docs" / "jlc-matches.csv").open(encoding="utf-8-sig", newline="") as file:
+        reader = csv.reader(file)
+        next(reader)
+        matches = {(maker, model): code for maker, model, code in reader}
 
     def add(ref, mpn, manufacturer, lcsc, value, footprint, x, y, rotation, pins):
         if ref in seen:
             raise ValueError(f"位号重复 {ref}")
         seen.add(ref)
-        code = (lcsc or "").strip().upper()
+        code = (lcsc or matches.get((manufacturer, mpn), "")).strip().upper()
         groups[mpn, manufacturer, code, value, footprint].append(ref)
         demand[code] += 1
 
