@@ -27,6 +27,25 @@ export type Part = {
   note?: string
 }
 
+export function boardPads({ ref, x, y, rot = 0, side = "F", pads }: Part) {
+  const quadrant = ((rot % 360) + 360) % 360 / 90
+  if (!Number.isInteger(quadrant)) {
+    throw new Error(`${ref}: axis-aligned board pads need a multiple of 90°, got ${rot}°`)
+  }
+  const cos = [1, 0, -1, 0][quadrant]
+  const sin = [0, 1, 0, -1][quadrant]
+  return pads.map(pad => {
+    const u = side === "B" ? -pad.x : pad.x
+    return {
+      ...pad, ref, side,
+      x: x + u * cos - pad.y * sin,
+      y: y + u * sin + pad.y * cos,
+      w: sin ? pad.h : pad.w,
+      h: sin ? pad.w : pad.h,
+    }
+  })
+}
+
 // KiCad 10 Metric SMD lands in mm, [pad 2 centre, pad width, pad height].
 const lands = {
   "0402": { body: [1, 0.5], R: [0.51, 0.54, 0.64], C: [0.48, 0.56, 0.62], LED: [0.485, 0.59, 0.64] },

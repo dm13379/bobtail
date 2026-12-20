@@ -6,29 +6,13 @@ import pdc from "./pdc"
 import power from "./power"
 import mcu from "./mcu"
 import reg from "./reg"
-import type { Part } from "./model"
+import { boardPads, type Part } from "./model"
+import { applyPolarity } from "./polarity"
 
 const parts: Part[] = [...hubs, ...sd, ...host, ...usba, ...pdc, ...power, ...mcu, ...reg]
+applyPolarity(parts)
 export default parts
-
-export function boardPads({ ref, x, y, rot = 0, side = "F", pads }: Part) {
-  const quadrant = ((rot % 360) + 360) % 360 / 90
-  if (!Number.isInteger(quadrant)) {
-    throw new Error(`${ref}: axis-aligned board pads need a multiple of 90°, got ${rot}°`)
-  }
-  const cos = [1, 0, -1, 0][quadrant]
-  const sin = [0, 1, 0, -1][quadrant]
-  return pads.map(pad => {
-    const u = side === "B" ? -pad.x : pad.x
-    return {
-      ...pad, ref, side,
-      x: x + u * cos - pad.y * sin,
-      y: y + u * sin + pad.y * cos,
-      w: sin ? pad.h : pad.w,
-      h: sin ? pad.w : pad.h,
-    }
-  })
-}
+export { boardPads }
 
 if (typeof Bun !== "undefined" && import.meta.main) {
   const refs = new Set<string>()
