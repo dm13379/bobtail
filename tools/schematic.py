@@ -42,6 +42,12 @@ def supply(net):
 def sheets(parts):
     """Keep the repeated channels and their component banks on parallel sheets."""
     pages = []
+    values = {p["ref"]: p["value"] for p in parts}
+
+    def buck(top, rail, load):
+        upper, lower = (float(values[f"R{i}"].split("k")[0]) for i in [top, top + 1])
+        target = 0.8 * (1 + upper / lower)
+        return f"{rail}    /    {load}    /    标称 {target:.4f} V"
 
     def page(name, group, left, center, right):
         cols = []
@@ -58,9 +64,9 @@ def sheets(parts):
          ("电子保险丝、限流与分压", "U450|R45[0-5]|C453"),
          "稳压器使能与电源指示")
     page("板载稳压电源", [p for p in parts if p["section"].startswith("Buck ")],
-         ("5 V    /    下行供电与偏置", "U451|L451|[RC]46[0-9]"),
-         ("1.2 V    /    集线器内核", "U452|L452|[RC]47[0-9]"),
-         "3.3 V    /    主控与接口逻辑")
+         (buck(461, "V5", "下行供电与偏置"), "U451|L451|[RC]46[0-9]"),
+         (buck(471, "V1V2", "集线器内核"), "U452|L452|[RC]47[0-9]"),
+         buck(481, "V3V3", "主控与接口逻辑"))
     page("电脑侧 USB-C    /    数据上行", [p for p in parts if p["section"] == "Host"],
          ("连接器与静电保护", "J150|D15[0-3]"),
          ("方向识别、通道选择与交流耦合", "U150|R15[45]|C15[0-3]"),
@@ -564,13 +570,13 @@ class Drawing:
 
         block(33, 625, "直流输入", "24 V   /   6 A", RAIL)
         block(299, 565, "TPS55289  ×  2", "独立可调变换器")
-        block(299, 685, "LMR51450", "5 V 供电")
+        block(299, 685, "LMR51450", "V5 母线")
         block(565, 565, "USB-C 1 / 2    各 45 W", "5、9、15 V / 3 A     20 V / 2.25 A", RAIL)
         block(565, 685, "USB-A 1 / 2    各 7.5 W", "5 V   /   1.5 A", RAIL)
         branch(225, 299, 625, [565, 685], RAIL)
         branch(491, 565, 565, [565], RAIL)
         branch(491, 565, 685, [685], RAIL)
-        self.text(33, 750, "四口额定输出合计 105 W。板内逻辑电源、保护与控制连接详见各分图。", 11, SANS)
+        self.text(33, 750, "四口额定输出合计 105 W。板内 V5、V1V2 和 V3V3 的标称设定值见第 3 页。", 11, SANS)
 
         row = min(43, 624 / len(self.pages))
         for i, (name, _) in enumerate(self.pages, 2):
@@ -648,6 +654,10 @@ class Drawing:
             y += height * scale
         if "D550" in refs:
             self.indicators(x, y + 42, COL)
+        if "U151" in refs:
+            self.heading(x, y + 32, COL, "D150、D151、D152 直通焊盘")
+            self.text(x, y + 62, "NC 表示芯片内部悬空。电路板上的铜线连接以下引脚。", 10.5, SANS)
+            self.text(x, y + 84, "1 与 10        2 与 9        4 与 7        5 与 6", 11, HEAVY, WIRE)
 
     def publish(self, parts):
         self.overview()
