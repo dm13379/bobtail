@@ -141,6 +141,12 @@ class Routing:
                 lib.paint(7, 0, x, y, x, y, 3.31)
         for p in self.pads:
             mark_pad(p, net)
+            # The USB-A enable lands sit directly over the V5 trunk. Keep an
+            # escape via free through all layers at these two signal pads.
+            if pin(p) in ("U200.4", "U201.4"):
+                lib.paint(7, 0, p["x"], p["y"], p["x"], p["y"], .35)
+            if pin(p) in ("J250.B5", "J300.B5"):
+                lib.paint(7, 0, p["x"], p["y"]+.2, p["x"], p["y"]+.2, .315)
         connectors = {p["ref"] for p in self.pads}
         for ref in ("J150", "J250", "J300"):
             if ref in connectors:
@@ -225,6 +231,20 @@ class Routing:
         room = np.empty(n, dtype=np.float32)
         lib.extract(pos.ctypes.data, room.ctypes.data)
         positions = pos.tolist()
+        # A tap inside an existing straight segment needs a matching vertex
+        # in the native design as well as physically touching copper.
+        layer = LAYERS[positions[-1] // PLANE]
+        x, y = xy(positions[-1])
+        for t in self.tracks:
+            if t["net"] != self.net or t["layer"] != layer:
+                continue
+            a0, b0 = t["points"]
+            if (x, y) in (tuple(a0), tuple(b0)):
+                continue
+            if abs(math.dist(a0, (x, y)) + math.dist(b0, (x, y)) - math.dist(a0, b0)) < 1e-8:
+                t["points"][1] = (x, y)
+                self.segment(layer, t["width"], (x, y), b0)
+                break
         start = len(self.tracks)
         before = len(self.vias)
         levels = sorted({.10, .12, .15, .20, .25, .30, .40, .50, .60, .75, .90, 1., 1.2,
@@ -343,11 +363,13 @@ class Routing:
                 for k, path in paths.items()]
 
     def estimates(self):
-        rail = self.drops("JACK24", "J450", {"Q450": 5.41})
-        rail += self.drops("EF_IN", "Q450", {"U450": 5.41})
-        rail += self.drops("VIN24", "U450", {"U350": 2.1, "U400": 2.1, "U451": .96,
-                                             "U452": .12, "U453": .16})
-        rail += self.drops("V5", "L451", {"U200": 1.5, "U201": 1.5, "U252": .4, "U302": .4})
+        rail = self.drops("JACK24", "J450", {"Q450": 5.518})
+        rail += self.drops("EF_IN", "Q450", {"U450": 5.518})
+        rail += self.drops("VIN24", "U450", {"U350": 2.12, "U400": 2.12, "U451": 1.09,
+                                             "U452": .092, "U453": .106})
+        rail += self.drops("V1V2", "L452", {"U1": .688, "U2": .688})
+        rail += self.drops("V5", "L451", {"U200": 1.505, "U201": 1.505, "U102": .65,
+                                          "U252": .165, "U253": .165, "U302": .165, "U303": .165})
         usb = []
         for i, u, q in ((1, 350, 250), (2, 400, 300)):
             c, a = f"C{i}_", f"A{i}_"
@@ -382,6 +404,11 @@ def route(r):
     for u in (350, 400):
         r.converter(f"U{u}.7", f"C{u+10}.1")
         r.converter(f"U{u}.11", f"C{u+14}.1")
+    for port in ("C1_", "C2_"):
+        for suffix in ("FSW", "BOOT1", "BOOT2"):
+            r.tree(port+suffix, [(any_pin, .12 if suffix == "FSW" else .18, 0)])
+        for suffix in ("ISP", "ISN"):
+            r.tree(port+suffix, [(any_pin, .12, 1)])
     for sw, width in (("SW5V", 1.8), ("SW12", .9), ("SW33", .6),
                       ("C1_SW1", 1.2), ("C1_SW2", 1.2), ("C2_SW1", 1.2), ("C2_SW2", 1.2)):
         r.tree(sw, [(lambda p: p["ref"].startswith(("L", "U")), width, 0), (any_pin, .25, 0)])
@@ -407,11 +434,11 @@ def route(r):
                      (ref("U451"), .9, 2), (ref("U452", "U453"), .6, 1),
                      (lambda p: p["ref"].startswith(("C", "D")), .6, 1)], inner=.85)
     r.tree("V5", [(ref("L451"), 1.6, 4), (ref("U200", "U201"), 1.6, 4),
-                  (ref("U252", "U302"), .45, 1),
+                  (ref("U252", "U253", "U302", "U303"), .45, 1),
                   (lambda p: p["ref"].startswith("C") and int(p["ref"][1:]) >= 450, .9, 2)],
            inner=.8)
     r.tree("V1V2", [(ref("L452"), 1., 2),
-                    (lambda p: pin(p) in ("U1.12", "U2.49"), .8, 1),
+                    (lambda p: pin(p) in ("U1.5", "U2.49"), .8, 1),
                     (lambda p: p["ref"].startswith("C") and int(p["ref"][1:]) >= 450, .6, 1)],
            inner=.9)
     r.tree("V3V3", [(ref("L453"), .65, 1),
@@ -423,6 +450,9 @@ def route(r):
         r.sense(f"C{i}_VBUS", f"R{q}.2", f"U{q}.8")
         r.sense(f"A{i}_SW", f"R{201+i}.1", f"U{201+i}.4")
         r.sense(f"A{i}_VBUS", f"R{201+i}.2", f"U{201+i}.5")
+    # Give the SD power switch a dedicated feed. Taking its 650 mA from the
+    # distant USB-A branches consumes the reader's voltage headroom.
+    r.tree("V5", [(ref("L451"), .8, 1), (ref("U102"), .8, 1)], inner=1.)
 
 
 if __name__ == "__main__":
@@ -436,3 +466,5 @@ if __name__ == "__main__":
     print(f"{len(board.tracks)} power segments, {len(board.vias)} vias")
     for problem in board.unrouted:
         print("Unresolved branch", problem)
+    if board.unrouted:
+        raise SystemExit(1)
