@@ -37,7 +37,7 @@ U301 采用 [STM32G0B1CBT6，DS13560 表 12 的 LQFP48 GP 列](https://www.st.co
 
 ## 端口控制
 
-I²C 先以 100 kHz 启动。2.2 kΩ 上拉按 30%–70% 上升 1 µs 估算允许约 536 pF，实际仍受总线器件和标准电容上限约束。上板测上升沿。两套独立状态机共用总线，使用七位地址。端口 1、2 的 TPS55289 为 0x74、0x75，[TCPP02-M18](https://www.st.com/resource/en/datasheet/tcpp02-m18.pdf) 为 0x34、0x35。PCA9536 为 0x41。
+I²C 先以 100 kHz 启动。2.2 kΩ 上拉按 30%–70% 上升 1 µs 估算允许约 536 pF，实际仍受总线器件和标准电容上限约束。上板测上升沿。两套独立状态机共用总线，使用七位地址。端口 1、2 的 TPS55289 为 0x74、0x75，[TCPP02-M18](https://www.st.com/resource/en/datasheet/tcpp02-m18.pdf) 为 0x34、0x35。TCA6408A 使用 0x20，与 MCU 共用 MCU_NRST。P0–P3 依次控制 PD1、PD2 各自 CC1、CC2 的 VCONN 供电，P4–P7 同序控制放电，均高有效。禁止同一路同时供电和放电。
 
 1. 先保持 SW、EN 为低，确认 SYS_PG。把 VCONN 选择输出锁存清零后再设为输出。置 VBUS_EN 有效以启动保护芯片，配置保护和放电。确认无故障、VBUS 安全后才在两根 CC 上宣告源端 Rp。
 2. 检出稳定 Rd 后按方向设置 SEL，CC1 为低、CC2 为高。仅在需要时向非通信侧提供 VCONN。使能 EN，按默认 5 V 初始化转换器并确认设定，闭合供电路径 SW。ADC 在端口侧复核，68 kΩ / 10 kΩ 分压对应 VBUS = ADC码 × VREF / 4095 × 7.8，20 V 对应约 2.56 V。按分压和滤波时间选采样间隔并校准参考。
