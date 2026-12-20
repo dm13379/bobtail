@@ -25,6 +25,13 @@
 
 锁定的 [routes.json](routes.json) 与差分预布线中的 1,080 条 USB 线段和过孔逐项匹配。L2 没有非地走线。L4 的 SuperSpeed 铜线与 L3 非地走线之间最小投影边距为 0.3025 mm，位于 `HOST_RX1_N` 与 `HOST_CC1`。这个边距只比较线段。
 
+最终填铜核对使用下列原始文件。重新导出或转换换行符会改变文件摘要，可用文末命令重新测量。
+
+| 文件 | SHA-256 |
+|---|---|
+| `routes.json` | `69D24EEAFDCE540E5DECED78B9B4B08F0CFD2DCC54F9CC9DC461033C16B112EE` |
+| `Bobtail.kicad_pcb` | `4EAA7CFE4C266227C1467B0BBD8F9DBC04C891890DF106EFF2A9EEED2E38F15C` |
+
 另从 [KiCad 10 布线板](Bobtail.kicad_pcb) 读取填充后的 GND 多边形，扣除钻孔和槽孔。将 SuperSpeed 线段的中心线垂直投影到对应内层，测量落在地铜上的长度。这个指标独立于平行线几何覆盖率。
 
 | 外层 | 参考层 | 中心线长度 mm | 地铜覆盖 | 未覆盖段数 | 最长未覆盖段 |
