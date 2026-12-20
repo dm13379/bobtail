@@ -16,19 +16,23 @@ STM32 需按 [MCU 接口](docs/mcu.md) 实现双路 PD 策略、控制时序和�
 
 - 安装 KiCad 10.0、配套标准封装库和随附 Python。确保 `kicad-cli` 指向该版本，或使用默认安装路径。自定义标准库路径可设置 `KICAD10_FOOTPRINT_DIR`。
 - 安装 Visual Studio Build Tools 的 MSVC x64/x86 C++ 工具与 Windows SDK。`router.py` 通过 `vswhere.exe` 定位编译器，按 C++17 编译 `router.cpp`。
-- 普通 Python 3 环境用于原理图、采购和分析。板级操作使用能导入 `pcbnew` 的 KiCad Python。
+- 系统 Python 3 用于原理图、采购和分析。板级操作使用能导入 `pcbnew` 的 KiCad Python。两个环境各自需要 Shapely 2。下方第二条安装命令仅将 KiCad 调整走线所需的 Shapely 装入工程内的 `.si/`，沿用 KiCad 随附的 NumPy。
 
 ```powershell
-python -m pip install requests numpy scipy
+python -m pip install requests numpy scipy shapely==2.2.0
+& 'C:/Program Files/KiCad/10.0/bin/python.exe' -m pip install --target .si --no-deps shapely==2.2.0
 $kpy = 'C:\Program Files\KiCad\10.0\bin\python.exe'
 python schematic.py
 python bom.py --snapshot
 python power_budget.py
 python impedance.py
 & $kpy pcb.py
+python dc_drop.py
 python release.py
 ```
 
-`schematic.py` 在 `reports/` 输出初步 ERC、网表和 PDF，并比对导出的网络。`--snapshot` 复用已有采购快照，在线更新时运行 `python bom.py`。功率与阻抗脚本将计算结果打印至终端。`pcb.py` 调用布局与布线程序并填充铜区。
+`schematic.py` 在 `reports/` 输出初步 ERC、网表和 PDF，并比对导出的网络。`--snapshot` 复用已有采购快照，在线更新时运行 `python bom.py`。功率与阻抗脚本将计算结果打印至终端。
 
-`release.py` 将检查结果和评审输出写入 `review-NOT-FOR-PRODUCTION/`。若命令返回非零，先检查该目录中的 `summary.json` 和各项日志。任何规则报告项或导出失败都会触发非零退出。仅在当前板文件已成功生成对应的 `drc.json` 后运行 `& $kpy measure_routes.py`，更新 `docs/routes.md`。改板后应同步更新验证报告。
+`pcb.py` 完成布局后依次调用 `router.py` 布线、`tune.py` 调整 USB 走线、`pdn.py` 加强供电路径，填充铜区后保存。手工修改板文件后，也要先重新填充铜区并保存。`dc_drop.py` 从系统 Python 调用默认安装路径下的 KiCad Python 提取几何，独立计算压降并写入 `docs/dc-drop.md`。如 KiCad 安装位置不同，需同步修改该脚本的 `KICAD` 路径和上述命令。
+
+`release.py` 将检查结果和评审输出写入 `review-NOT-FOR-PRODUCTION/`。若命令返回非零，先检查该目录中的 `summary.json` 和各项日志。任何规则报告项或导出失败都会触发非零退出。仅在当前板文件已成功生成对应的 `drc.json` 后运行 `& $kpy measure_routes.py`，更新 `docs/routes.md` 和 `docs/routes.csv`。改板后应同步更新验证报告。

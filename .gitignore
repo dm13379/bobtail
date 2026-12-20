@@ -1,4 +1,7 @@
 /.work/
+/.si/
+/.neg/
+/.pdn/
 /__pycache__/
 /modules/__pycache__/
 /Hub.kicad_prl
