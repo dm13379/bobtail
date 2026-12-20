@@ -1,0 +1,9 @@
+(version 1)
+(rule "Inner via drill to copper"
+  (layer inner)
+  (condition "A.Type == 'Via'")
+  (constraint hole_clearance (min 0.20mm)))
+(rule "Inner through-hole pad drill to copper"
+  (layer inner)
+  (condition "A.Type == 'Pad'")
+  (constraint hole_clearance (min 0.30mm)))

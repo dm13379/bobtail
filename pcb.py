@@ -30,11 +30,11 @@ def project(nets):
     design["meta"] = {"version": 2}
     design["rules"].update(min_clearance=.1, min_copper_edge_clearance=.3,
                            min_hole_clearance=.1, min_hole_to_hole=.2,
-                           min_track_width=.1, min_via_annular_width=.125,
-                           min_via_diameter=.45, min_through_hole_diameter=.2,
+                           min_track_width=.1, min_via_annular_width=.075,
+                           min_via_diameter=.35, min_through_hole_diameter=.2,
                            min_text_height=.8, min_text_thickness=.15)
     widths = dict(Default=.1, USB90=.21, Input=3, System=2.5, Port=1.5, Logic=.6)
-    classes = [dict(name=name, track_width=width, clearance=.1, via_diameter=.45,
+    classes = [dict(name=name, track_width=width, clearance=.1, via_diameter=.35,
                     via_drill=.2, diff_pair_width=.21, diff_pair_gap=.127,
                     diff_pair_via_gap=.2, priority=i if i else 2147483647)
                for i, (name, width) in enumerate(widths.items())]
@@ -85,7 +85,8 @@ def make_board(placement_only):
     board.SetCopperLayerCount(4)
     settings = board.GetDesignSettings()
     settings.m_CopperEdgeClearance = mm(.3)
-    settings.m_HoleClearance = mm(.1)
+    # 离线填充器没有加载工程的内层规则，NPTH 必须显式留出孔铜间距。
+    settings.m_HoleClearance = mm(.3)
     settings.m_MinClearance = mm(.1)
     nets = {}
     refs = set()
@@ -136,7 +137,7 @@ def make_board(placement_only):
         plane = pcb.ZONE(board)
         plane.SetLayer(layer)
         plane.SetNet(nets["GND"])
-        plane.SetLocalClearance(mm(.2))
+        plane.SetLocalClearance(mm(.3))
         plane.SetMinThickness(mm(.15))
         plane.SetPadConnection(pcb.ZONE_CONNECTION_FULL)
         for corner in OUTLINE:
