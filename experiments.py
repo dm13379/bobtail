@@ -73,7 +73,7 @@ def execute(out, plan, authorize):
             raise SystemExit(f"{attempt} 游戏配置发生变化，停止实验。")
         if result["variant"] != run["variant"] or result["exit_code"] != 0:
             raise SystemExit(f"{attempt} 实验方案不符或游戏异常退出，停止实验。")
-        print(f"含策略 {result['total_ms']:.1f} ms，点击至面板 "
+        print(f"含策略 {result['total_ms']:.1f} ms，含底图 {result['ready_total_ms']:.1f} ms，点击至面板 "
               f"{result['times_ms']['panel'] - result['times_ms']['click']:.1f} ms", flush=True)
         if run["round"]:
             record(slot / "accepted.json", {"attempt": attempt.name})
@@ -98,13 +98,25 @@ def summarize(out, plan):
         start = read(attempt / "cache.json")["after"]
         end = read(attempt / "cache_after_exit.json")
         times = result["times_ms"]
+        strategy = result.get("strategy", {})
         key = {"cache": plan["cache"], **run}
         metrics = {
             "total_ms": result["total_ms"],
+            "ready_total_ms": result["ready_total_ms"],
             "prep_ms": round(result["total_ms"] - times["panel"], 3),
-            **{name + "_ms": times[name] for name in ("window", "first_frame", "menu", "click", "panel")},
+            **{name + "_ms": times.get(name) for name in (
+                "created", "launcher_window", "launcher_frame", "play", "window", "first_frame",
+                "welcome", "dismiss", "menu", "click", "panel", "ready",
+            )},
             "click_to_panel_ms": round(times["panel"] - times["click"], 3),
+            "panel_to_ready_ms": round(times["ready"] - times["panel"], 3),
+            "exit_ms": result["exit_ms"],
             **{name: result[name] for name in ("cpu_ms", "peak_rss_bytes", "read_bytes", "write_bytes")},
+            "total_cpu_ms": round(result["cpu_ms"] + strategy.get("prefetch_cpu_ms", 0), 3),
+            **{name: strategy.get(name) for name in (
+                "prefetch_cpu_ms", "prefetch_elapsed_ms", "prefetch_bytes", "prefetch_peak_rss_bytes",
+                "prefetch_buffer_bytes", "prefetch_files",
+            )},
             "system_read_through_exit_bytes": end["physical_read_bytes"] - start["physical_read_bytes"],
             "standby_before_bytes": start["standby_bytes"],
             "file_cache_before_bytes": start["file_cache_bytes"],
@@ -122,11 +134,16 @@ def summarize(out, plan):
     for variant in dict.fromkeys(row["variant"] for row in runs):
         rows = [row for row in runs if row["variant"] == variant]
         for name in metrics:
-            values = [row[name] for row in rows]
+            values = [row[name] for row in rows if row[name] is not None]
+            if not values:
+                continue
             typical = median(values)
-            reference = median(r[name] for r in baseline.values()) if baseline else None
+            references = [r[name] for r in baseline.values() if r[name] is not None]
+            reference = median(references) if references else None
             reduction = round(100 * (reference - typical) / reference, 3) if reference else None
-            deltas = [baseline[r["round"]][name] - r[name] for r in rows if r["round"] in baseline]
+            deltas = [baseline[r["round"]][name] - r[name] for r in rows
+                      if r["round"] in baseline and r[name] is not None
+                      and baseline[r["round"]][name] is not None]
             summary.append({
                 "cache": plan["cache"], "variant": variant, "metric": name, "n": len(values),
                 "median": typical, "min": min(values), "max": max(values),
@@ -134,9 +151,9 @@ def summarize(out, plan):
                 "paired_median_saved": median(deltas) if deltas else None,
                 "paired_lower_n": sum(delta > 0 for delta in deltas),
             })
-            if name == "total_ms":
-                print(f"{variant} 中位 {typical:.1f} ms，范围 {min(values):.1f}–{max(values):.1f} ms，"
-                      f"相对基准缩短 {reduction}% ，配对更快 {sum(d > 0 for d in deltas)}/{len(deltas)}")
+            if name in ("total_ms", "ready_total_ms"):
+                print(f"{variant} {name} 中位 {typical:.1f} ms，范围 {min(values):.1f}–{max(values):.1f} ms，"
+                      f"相对基准缩短 {reduction}%，配对更快 {sum(d > 0 for d in deltas)}/{len(deltas)}")
         for row in rows:
             if variant != "baseline" and row["round"] in baseline:
                 base = baseline[row["round"]]
@@ -145,6 +162,10 @@ def summarize(out, plan):
                     "baseline_ms": base["total_ms"], "total_ms": row["total_ms"],
                     "saved_ms": round(base["total_ms"] - row["total_ms"], 3),
                     "saved_pct": round(100 * (1 - row["total_ms"] / base["total_ms"]), 3),
+                    "baseline_ready_total_ms": base["ready_total_ms"],
+                    "ready_total_ms": row["ready_total_ms"],
+                    "ready_saved_ms": round(base["ready_total_ms"] - row["ready_total_ms"], 3),
+                    "ready_saved_pct": round(100 * (1 - row["ready_total_ms"] / base["ready_total_ms"]), 3),
                     "click_to_panel_saved_ms": round(base["click_to_panel_ms"] - row["click_to_panel_ms"], 3),
                 })
     export(out, "summary.csv", summary)
