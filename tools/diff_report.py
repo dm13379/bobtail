@@ -8,6 +8,8 @@ import math
 from pathlib import Path
 import re
 
+from shapely import LineString, Point, Polygon, get_parts, line_merge, union_all
+
 from diff_impedance import odd_mode
 
 WIDTH, PITCH = .215, .35
@@ -16,16 +18,88 @@ WIDTH, PITCH = .215, .35
 def geometry(data,pairs):
     """Canonical copper segments, insensitive to polyline ordering."""
     copper = Counter()
+    nets = {prefix+suffix for prefix in pairs for suffix in ("_P","_N")}
     def point(p):
         return tuple(round(v,6) for v in p)
     for t in data["tracks"]:
-        if t["net"][:-2] in pairs:
+        if t["net"] in nets:
             for a,b in pairwise(t["points"]):
                 copper[(t["net"],t["layer"],t["width"],*sorted([point(a),point(b)]))] += 1
     for v in data["vias"]:
-        if v["net"][:-2] in pairs:
+        if v["net"] in nets:
             copper[(v["net"],"via",v["size"],v["drill"],point((v["x"],v["y"])))] += 1
     return copper
+
+
+def inner_clearance(data,pairs):
+    """Project only the opposing traces, not pads, anti-pads or plane shapes."""
+    nets = {prefix+suffix for prefix in pairs if "_D" not in prefix for suffix in ("_P","_N")}
+    for surface,inner in ((0,1),(3,2)):
+        traces = [(t["net"],LineString(t["points"]),t["width"]/2) for t in data["tracks"]
+                  if t["layer"] == surface and t["net"] in nets]
+        runs = [(t["net"],LineString(t["points"]),t["width"]/2) for t in data["tracks"]
+                if t["layer"] == inner and t["net"]!="GND"]
+        if not traces or not runs:
+            print(f"L{inner+1}: {len(runs)} non-ground polylines, L{surface+1}: {len(traces)} SS polylines")
+            continue
+        clearance,net,other = min((a.distance(b)-r-s,k,q)
+                                  for k,a,r in traces for q,b,s in runs)
+        print(f"L{surface+1} {net} to L{inner+1} {other}: minimum projected trace gap {clearance:.5f} mm")
+
+
+def ground_projection(data,pads,pairs,board):
+    """Intersect the SS centrelines with actual KiCad 10 filled ground areas."""
+    zones = board.read_text(encoding="utf-8").split("\n\t(zone\n")[1:]
+    drills = []
+    terminals = defaultdict(list)
+    for pad in pads+data["vias"]:
+        if not pad.get("drill"):
+            continue
+        x,y = pad["x"],pad["y"]
+        terminals[pad.get("net")].append((x,y))
+        centre = Point(x,y)
+        if pad.get("slot"):
+            r = (pad["slot"]-pad["drill"])/2
+            u,v = (r,0) if pad["w"]>pad["h"] else (0,r)
+            centre = LineString([(x-u,y-v),(x+u,y+v)])
+        drills.append(centre.buffer(pad["drill"]/2))
+    holes = union_all(drills)
+    nets = {prefix+suffix for prefix in pairs if "_D" not in prefix for suffix in ("_P","_N")}
+    for surface,copper in ((0,"In1.Cu"),(3,"In2.Cu")):
+        polygons = []
+        for zone in zones:
+            zone = zone.split("\n\t)\n",1)[0]
+            if '(net "GND")' not in zone or f'(layer "{copper}")' not in zone:
+                continue
+            for fill in zone.split("(filled_polygon")[1:]:
+                pts = [(float(x),float(y)) for x,y in re.findall(r"\(xy ([-\d.]+) ([-\d.]+)\)",fill)]
+                # KiCad outlines holes with retraced bridges.
+                polygons.append(Polygon(pts).buffer(0))
+        if not polygons:
+            raise ValueError(f"No filled ground geometry for {copper} in {board}")
+        plane = union_all(polygons).difference(holes)
+        lines = defaultdict(list)
+        for t in data["tracks"]:
+            if t["layer"]==surface and t["net"] in nets:
+                lines[t["net"]].append(LineString(t["points"]))
+        paths = {net:union_all(traces) for net,traces in lines.items()}
+        gaps = []
+        total = sum(path.length for path in paths.values())
+        for net,path in paths.items():
+            for gap in get_parts(line_merge(path.difference(plane))):
+                if gap.length<=1e-6:
+                    continue
+                gaps.append((gap.length,net,gap.coords[0],gap.coords[-1]))
+        stray = [g for g in gaps if not any(math.dist(v,xy)<1e-5 for v in terminals[g[1]] for xy in g[2:])]
+        free = sum(g[0] for g in gaps)
+        print(f"{copper}: {total:.3f} mm, {100*(1-free/total):.2f}% GND, "
+              f"{len(gaps)} gaps, longest {max(gaps,default=None)}, non-landing gaps {stray}")
+        for polygon in sorted(get_parts(plane),key=lambda p:-p.area)[1:]:
+            hits = {k:round(polygon.intersection(v).length,4) for k,v in paths.items() if polygon.intersects(v)}
+            if hits:
+                vias = [(v["x"],v["y"]) for v in data["vias"] if v["net"]=="GND"
+                        and polygon.distance(Point(v["x"],v["y"]))<=v["drill"]/2+1e-6]
+                print(f"{copper}: secondary GND region {polygon.area:.3f} mm², lines {hits}, ground vias {vias}")
 
 
 def deviations(segment, others):
@@ -167,7 +241,7 @@ def measure(data, pairs, out, pads):
                 totals[3] += wide
                 skew.append((round(delta,5),name,holes[p],holes[n]))
         for v in data["vias"]:
-            if v["net"][:-2] in pairs:
+            if v["net"] in lengths:
                 localized.writerow([v["net"],"0-3","via",v["x"],v["y"],"","",v["size"],""])
     if skew:
         print(f"{len(skew)} SuperSpeed pairs / {len(pairs)} USB pairs, max skew {max(skew)}")
@@ -183,11 +257,13 @@ if __name__=="__main__":
     parser.add_argument("routes",type=Path)
     parser.add_argument("--out",type=Path,default=Path("hardware/differential"))
     parser.add_argument("--reference",type=Path,help="Verify all USB tracks and vias against the frozen routes")
+    parser.add_argument("--board",type=Path,help="Check USB centrelines against filled KiCad 10 GND zones")
     args = parser.parse_args()
     pads = json.loads(Path("build/flat.json").read_text(encoding="utf-8"))
     pairs = {pad["net"][:-2] for pad in pads if pad["net"] and
              re.fullmatch(r"(HOST|C[12]|A[12]|SD|H12)_(TX|RX|D)[0-9_A-Z]*_[PN]",pad["net"])}
     data = json.loads(args.routes.read_text(encoding="utf-8"))
+    inner_clearance(data,pairs)
     if args.reference:
         expected = geometry(json.loads(args.reference.read_text(encoding="utf-8")),pairs)
         actual = geometry(data,pairs)
@@ -195,4 +271,6 @@ if __name__=="__main__":
             changed = sorted({item[0] for item in (expected-actual)+(actual-expected)})
             raise SystemExit(f"USB geometry differs on {changed}")
         print(f"Matched {sum(actual.values())} USB copper segments and vias")
+    if args.board:
+        ground_projection(data,pads,pairs,args.board)
     measure(data,pairs,args.out,pads)

@@ -21,6 +21,19 @@
 
 按 [TI 对 SuperSpeed 独立极性反转的说明](https://www.ti.com/lit/ds/symlink/tusb7340.pdf#page=33) 和 [USB-IF 链路层试验 TD.6.1](https://www.usb.org/sites/default/files/USB%203%202%20Link%20Layer%20Test%20Specification%202024%2003%2003.pdf#page=67)，在 `src/polarity.ts` 中对 11 对 SuperSpeed 端子调整 P/N，以减少交叉。涉及级联 C61/C65 与 U2、主机 C150/C151 与 U150，以及输出复用器 U251 和 U301。所有 USB 2.0 对保持原极性。逐脚映射见[电气检查](electrical.md)。样机仍须验证正反插和接收端极性训练。
 
+## 整板集成和参考面
+
+锁定的 [routes.json](routes.json) 与差分预布线中的 1,080 条 USB 线段和过孔逐项匹配。L2 没有非地走线。L4 的 SuperSpeed 铜线与 L3 非地走线之间最小投影边距为 0.3025 mm，位于 `HOST_RX1_N` 与 `HOST_CC1`。这个边距只比较线段。
+
+另从 [KiCad 10 布线板](Bobtail.kicad_pcb) 读取填充后的 GND 多边形，扣除钻孔和槽孔。将 SuperSpeed 线段的中心线垂直投影到对应内层，测量落在地铜上的长度。这个指标独立于平行线几何覆盖率。
+
+| 外层 | 参考层 | 中心线长度 mm | 地铜覆盖 | 未覆盖段数 | 最长未覆盖段 |
+|---|---|---:|---:|---:|---|
+| L1 | L2 | 842.511 | 97.59% | 47 | USB-A 信号通孔处 0.8005 mm |
+| L4 | L3 | 110.360 | 86.41% | 40 | `HOST_RX_P` 换层处 0.4357 mm |
+
+87 段未覆盖位置均以同网信号孔为端点。L3 有一片局部地铜位于 `C2_TX2_P` 的 1.8375 mm 和 `C2_TX2_N` 的 1.5756 mm 下方，地过孔位于 (40.9, 71.1) 和 (39.8, 73.7) mm。中心线投影没有评估周围回流空间、转层电感或串扰。这些测量不能代替三维电磁分析或实物验证。
+
 ## 截面模型与复现
 
 [JLCPCB 四层叠层](https://jlcpcb.com/features/4-layer-pcb) 和[阻抗参数](https://jlcpcb.com/impedance) 给出 JLC04161H-7628 的外铜厚 0.035 mm、邻层介质厚 0.2104 mm、介电常数 4.4。阻焊介电常数 3.8，基材及线间厚 0.03048 mm，线上厚 0.01524 mm。模型采用矩形导体，假定侧面阻焊与顶部同厚，顶层参考 L2，底层参考 L3。
@@ -34,5 +47,5 @@ bun run parts
 python tools/diff_impedance.py 0.215 0.135 --sweep
 python tools/diff_impedance.py 0.413 1.587
 python tools/diff.py
-python tools/diff_report.py hardware/routes.json --reference build/diff.json
+python -X utf8 tools/diff_report.py hardware/routes.json --reference build/diff.json --board hardware/Bobtail.kicad_pcb
 ```
