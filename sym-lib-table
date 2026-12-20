@@ -1,0 +1,2 @@
+(sym_lib_table (version 7)
+  (lib (name "HubParts")(type "KiCad")(uri "${KIPRJMOD}/libs/HubParts.kicad_sym")(options "")(descr "105 W USB hub")))
