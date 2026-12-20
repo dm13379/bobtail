@@ -217,6 +217,21 @@ class Routing:
     def segment(self, layer, width, a, b):
         self.tracks.append(dict(net=self.net, layer=layer, width=width, points=[a, b]))
 
+    def clear_efuse(self):
+        # Carry the full VIN24 width around the PGOOD/PGTH escape at U450.
+        pgth = next(p for p in self.pads if pin(p) == "U450.15")
+        x, y = xy(idx(pgth["x"]-.1, pgth["y"]))
+        for t in self.tracks:
+            if t["layer"] != 2 or t["net"] != "VIN24":
+                continue
+            a, b = t["points"]
+            side = x + t["width"]/2 + .45
+            if a[0] == b[0] and x < a[0] < side and b[1] < y < a[1]:
+                shift = side - a[0]
+                start = 2*y - b[1]
+                t["points"] = [a, (a[0], round(start, 3)), (side, round(start-shift, 3)),
+                               (side, round(b[1]+shift, 3)), b]
+
     def connect(self, seeds, pad, width, holes, inner, change, purpose="supply"):
         extent = 0
         if holes:
@@ -453,6 +468,7 @@ def route(r):
     # Give the SD power switch a dedicated feed. Taking its 650 mA from the
     # distant USB-A branches consumes the reader's voltage headroom.
     r.tree("V5", [(ref("L451"), .8, 1), (ref("U102"), .8, 1)], inner=1.)
+    r.clear_efuse()
 
 
 if __name__ == "__main__":
