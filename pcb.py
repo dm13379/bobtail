@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 import sys
+import xml.etree.ElementTree as ET
 from uuid import NAMESPACE_URL, uuid5
 
 import pcbnew as pcb
@@ -78,6 +79,32 @@ def mechanical(board, add):
                 theta = math.tau*k/64
                 zone.AppendCorner(point(x+radius*math.cos(theta), y+radius*math.sin(theta)), hole)
         board.Add(zone)
+
+
+def sync_schematic(board):
+    tree = ET.parse(ROOT / "reports/Hub.xml")
+    parts = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    for symbol in tree.findall("./components/comp"):
+        part = parts[symbol.get("ref")]
+        for field in symbol.findall("./fields/field"):
+            key = field.get("name")
+            if key in {"MPN", "Manufacturer", "LCSC"}:
+                part.SetField(key, field.text or "")
+                part.GetField(key).SetVisible(False)
+    for net in tree.findall("./nets/net"):
+        name = net.get("name")
+        if not name.startswith("unconnected-"):
+            continue
+        node, = net.findall("node")
+        pad = parts[node.get("ref")].FindPadByNumber(node.get("pin"))
+        if pad.GetNetname() and pad.GetNetname() != name:
+            raise ValueError(f"{name} already connected to {pad.GetNetname()}")
+        if not pad.GetNetname():
+            nc = pcb.NETINFO_ITEM(board, name)
+            board.Add(nc)
+            pad.SetNet(nc)
+        pad.SetPinType(node.get("pintype"))
+        pad.SetPinFunction(node.get("pinfunction", ""))
 
 
 def make_board(placement_only):
@@ -153,6 +180,7 @@ def make_board(placement_only):
         router.route(board)
         tune.tune(board)
         pdn.reinforce(board)
+    sync_schematic(board)
     board.BuildConnectivity()
     pcb.ZONE_FILLER(board).Fill(board.Zones())
     path = ROOT / "Hub.kicad_pcb"
