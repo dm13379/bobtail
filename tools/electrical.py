@@ -193,6 +193,14 @@ join(at(sensor,4), hub1,37)
 join(at(host,23), mcu,1)
 join(at(host,2), computer,"A5")
 join(at(host,1), computer,"B5")
+for protector in devices("TPD4E05U06DQA"):
+    join(gnd, protector,3,8)
+    for channel in (1,2,4,5):
+        join(at(protector,channel), protector,11-channel)
+check({at("D152",p) for p in (1,2,4,5)} == {at(computer,p) for p in ("A5","B5","A6","A7")},
+      "D152 未保护全部两根 CC 和两根 USB 2.0 数据线")
+notes[area].append("主机端 D150、D151、D152 采用直通布线。按 [TI 表 4-2](https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf)，"
+                   "1/10、2/9、4/7、5/6 各对焊盘应在板上同网。封装内部不提供跨接。")
 component(at(host,11), v33)
 component(at(host,23), v33)
 up = at(computer,"A4")
@@ -361,7 +369,7 @@ join(gnd, fuse,8,25)
 join(vin, fuse,17,18)
 component(jack, gnd, "D")
 check(len({jack, at(fuse,1), vin, gnd}) == 4, "输入保护被短接")
-for ic, rail, lo, hi in [("U451",v5,4.75,5.25),("U452",v12,1.14,1.26),("U453",v33,3,3.6)]:
+for ic, rail, lo, hi in [("U451",v5,4.75,5.25),("U452",v12,1.08,1.32),("U453",v33,3,3.6)]:
     check(ic in devices("LMR51450"), f"{ic} 需要核对反馈与引脚定义")
     join(vin, ic,10,11,12)
     join(gnd, ic,8,13)
@@ -373,7 +381,8 @@ for ic, rail, lo, hi in [("U451",v5,4.75,5.25),("U452",v12,1.14,1.26),("U453",v3
     a, b = resistor(rail,fb), resistor(fb,gnd)
     v = .8 * (1 + a / b)
     check(lo <= v <= hi, f"{rail} 反馈电压异常 {v:g} V")
-    notes[area].append(f"{ic} 经电感至 {rail}，按 0.8 V 基准和 {a/1e3:g}/{b/1e3:g} kΩ 分压估算 {v:.3f} V。")
+    notes[area].append(f"{ic} 经电感至 {rail}，按 0.8 V 基准和 {a/1e3:g}/{b/1e3:g} kΩ 分压估算 {v:.4f} V。")
+notes[area].append("USB5744 的 VDD12 工作范围为 1.08 至 1.32 V。需在芯片焊盘复核含走线压降与纹波的端电压。")
 for r in ["U451","U452"]:
     join(at(fuse,16), r,9)
 join(at("U451",5), "U452",5)
