@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "Bobtail")(type "KiCad")(uri "${KIPRJMOD}/Bobtail.pretty")(options "")(descr "Bobtail lands generated from the tscircuit design"))
+)
