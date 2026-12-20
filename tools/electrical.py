@@ -317,6 +317,11 @@ for i, (j, mux, ctl, reg) in enumerate(zip([c1,c2], muxes, protect, bucks, stric
     hi, lo = resistor(vbus,adc), resistor(adc,gnd)
     check(0 < 21 * lo / (hi + lo) < 3.3, f"{j} 电压检测超出 MCU 量程")
     for pad, enable, sel, dis in [("A5",[30,22][i],1,2),("B5",[47,48][i],5,4)]:
+        c = value(component(at(j,pad), gnd, "C"))
+        # TCPP02-M18 Table 7 gives 40 to 100 pF in normal mode. This is
+        # only a partial budget, before diode, analog switch, MCU and board.
+        check(200e-12 <= c + 40e-12 and c + 100e-12 < 600e-12,
+              f"{j}.{pad} 的 CC 输入电容需复核")
         cmd = at(mcu,enable)
         controls = [r for r in devices("TPS2553") if at(r,3) == cmd]
         if not check(len(controls) == 1, f"{j}.{pad} 的 VCONN 使能接错"):
@@ -338,6 +343,8 @@ for i, (j, mux, ctl, reg) in enumerate(zip([c1,c2], muxes, protect, bucks, stric
     notes[area].append(f"{j} 对应 {reg}、{ctl}、{mux} 和 {iso}。核对了双向阻断开关的共源接法、检测分压、CC 方向及 VCONN 两路开关和放电。")
 vbus_nets = [at(j, "A4") for j in usb_c] + [at(j,1) for j in type_a] + [vin,v5,v33,v12,gnd]
 check(len(set(vbus_nets)) == len(vbus_nets), f"VBUS 直连供电或相互短接 {vbus_nets}")
+notes[area].append("CC 电容检查仅计外置电容及 TCPP02 正常模式下的 40 至 100 pF。"
+                   "二极管、模拟开关、主控和走线还会增加电容，需量测总值及 PD 波形。")
 
 area = "输入保护与稳压"
 jack = at("J450",1)
@@ -418,7 +425,8 @@ report += ["## 范围和依据", "",
            "[HD3SS3220](https://www.ti.com/lit/ds/symlink/hd3ss3220.pdf)、"
            "[HD3SS3212](https://www.ti.com/lit/ds/symlink/hd3ss3212.pdf)、"
            "[STM32G0B1](https://www.st.com/resource/en/datasheet/stm32g0b1cb.pdf) 和 "
-           "[TCPP02-M18](https://www.st.com/resource/en/datasheet/tcpp02-m18.pdf)。", "",
+           "[TCPP02-M18](https://www.st.com/resource/en/datasheet/tcpp02-m18.pdf)。"
+           "CC 容量参考 [ST 的接收端说明](https://community.st.com/stm32-mcus-products-25/unable-to-sink-5v-over-usb-pd-148641)。", "",
            "电源依据 [TPS55289](https://www.ti.com/lit/ds/symlink/tps55289.pdf)、"
            "[TPS2557](https://www.ti.com/lit/ds/symlink/tps2557.pdf)、"
            "[INA190](https://www.ti.com/lit/ds/symlink/ina190.pdf)、"
