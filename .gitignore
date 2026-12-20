@@ -1,5 +1,7 @@
 /node_modules/
 /build/
+/dist/
+/Bobtail-design.zip
 /checks/
 /debug/
 /.tscircuit/
