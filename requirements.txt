@@ -1,0 +1,5 @@
+# Python 3.12. Replaying a locked route with KiCad only needs the standard library.
+numpy==2.5.5
+scipy==1.18.1
+shapely==2.2.0
+reportlab==5.1.3

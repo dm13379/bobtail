@@ -5,6 +5,7 @@
     "": {
       "name": "bobtail-usb-pd-hub",
       "dependencies": {
+        "@resvg/resvg-js": "2.6.2",
         "react": "19.3.1",
         "tscircuit": "0.0.3376",
       },

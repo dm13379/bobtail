@@ -4,9 +4,12 @@
   "type": "module",
   "packageManager": "bun@1.5.0",
   "scripts": {
-    "parts": "bun run src/parts.ts"
+    "parts": "bun run src/parts.ts",
+    "fabricate": "bun run parts && python -X utf8 tools/pcb.py --routes hardware/routes.json --fabricate --out build/replay && bun run tools/pcb_preview.ts build/replay",
+    "reroute": "bun run parts && bun tools/placement.ts && python -X utf8 tools/electrical.py && python -X utf8 tools/diff.py && python -X utf8 tools/pwrroute.py && python -X utf8 tools/router.py --via-size 0.4 && python -X utf8 tools/pcb.py --out build/candidate --routes build/routes.json"
   },
   "dependencies": {
+    "@resvg/resvg-js": "2.6.2",
     "react": "19.3.1",
     "tscircuit": "0.0.3376"
   },
