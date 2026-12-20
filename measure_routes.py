@@ -34,10 +34,66 @@ def gap(left, right):
     return f"{closest / 1e6:.4f}" if math.isfinite(closest) else "—"
 
 
+def inspect_pair(tracks, mate, planes, vias, returns):
+    parallel = defaultdict(list)
+    for t in mate:
+        a, b = t.GetStart(), t.GetEnd()
+        dx, dy = b.x - a.x, b.y - a.y
+        scale = math.gcd(dx, dy)
+        if scale:
+            for sign in (-1, 1):
+                parallel[t.GetLayer(), sign*dx//scale, sign*dy//scale].append(
+                    (a, b, t.GetWidth()))
+    uncovered = off = longest = inner = 0
+    for t in tracks:
+        side = t.GetLayer()
+        if side not in (pcb.F_Cu, pcb.B_Cu):
+            inner += t.GetLength()
+            continue
+        reference = pcb.In1_Cu if side == pcb.F_Cu else pcb.In2_Cu
+        a, b = t.GetStart(), t.GetEnd()
+        dx, dy = b.x - a.x, b.y - a.y
+        scale = math.gcd(dx, dy)
+        if not scale:
+            continue
+        options = parallel[side, dx//scale, dy//scale]
+        count = math.ceil(t.GetLength() / 100000)
+        step = t.GetLength() / count
+        run = 0
+        for i in range(count):
+            f = (i + 0.5) / count
+            x, y = round(a.x + f*dx), round(a.y + f*dy)
+            center = pcb.VECTOR2I(x, y)
+            if not any(zone.HitTestFilledArea(reference, center) for zone in planes[reference]):
+                uncovered += step
+            for u, v, width in options:
+                # Only count side-by-side overlap, not proximity to end caps.
+                ux, uy = v.x-u.x, v.y-u.y
+                if not 0 <= (x-u.x)*ux + (y-u.y)*uy <= ux*ux + uy*uy:
+                    continue
+                distance = point_distance(center,u,v) - (width + t.GetWidth())/2
+                if abs(distance-127000) <= 50000:
+                    run = 0
+                    break
+            else:
+                off += step
+                run += step
+                longest = max(longest, run)
+    nearest = [min(math.hypot(v.GetStart().x-g.x, v.GetStart().y-g.y) for g in returns)
+               for v in vias if returns]
+    return [*(f"{value/1e6:.3f}" for value in (off, longest, uncovered, inner)),
+            f"{max(nearest)/1e6:.3f}" if nearest else "—"]
+
+
 def main():
     if DRC.stat().st_mtime < BOARD.stat().st_mtime:
         raise ValueError("请先对当前 PCB 运行 release.py")
     board = pcb.LoadBoard(str(BOARD))
+    planes = {layer: [z for z in board.Zones()
+                      if z.GetNetname()=="GND" and z.HasFilledPolysForLayer(layer)]
+              for layer in (pcb.In1_Cu, pcb.In2_Cu)}
+    if not all(planes.values()):
+        raise ValueError("PCB 内层缺少已填充地平面，无法核查回流")
     pads = defaultdict(list)
     traces = defaultdict(list)
     vias = defaultdict(list)
@@ -78,16 +134,18 @@ def main():
               f"KiCad DRC 报告 {len(drc['unconnected_items'])} 项未连接，涉及 {sum(v>0 for v in missing.values())} 个网络。"
               "全部网络、各层长度和最窄线段累计长度见 [routes.csv](routes.csv)。",
               "", "裸露接地焊盘和引脚处使用盘中孔，设计孔径 0.20 mm，焊盘直径 "
-              + "、".join(f"{d/1e6:.2f}" for d in sorted({v.GetWidth() for group in vias.values() for v in group})) + " mm。"
+              + "、".join(f"{d/1e6:.2f}" for d in sorted({v.GetFrontWidth() for group in vias.values() for v in group})) + " mm。"
               "需采用树脂填孔、磨平和电镀铜盖帽（POFV），普通盖油无法防止焊锡流失。"
               "下单前按 [嘉立创填孔说明](https://jlcpcb.com/blog/bga-design-rules) 核对工艺与叠层兼容性。",
               "", "## 差分网络", "",
-              "长度单位均为 mm。按单网累加外层线段中心线，含分支，不计焊盘、器件和过孔内部。"
+              "长度单位均为 mm。按单网累加所有线段中心线，含分支，不计焊盘、器件和过孔内部。"
               "过孔数分别列出。差值只对两线均有铜迹、非单焊盘且 DRC 未报断线的网络给出。"
               "最小间隙取同层两线段端点到对侧线段的最近铜边距离，交叉短路以 DRC 为准。"
               "局部最小值不能证明全程耦合、阻抗或端到端时差。", "",
               "|网络前缀|P 长|N 长|绝对差|P/N 过孔|最小间隙|P/N 最窄线宽|P / N 连通性|",
               "|---|---:|---:|---:|---:|---:|---:|---|"]
+    screening = []
+    returns = [v.GetStart() for v in vias["GND"]]
     for p in sorted(pads):
         if not p.endswith("_P") or p[:-1]+"N" not in pads:
             continue
@@ -97,6 +155,18 @@ def main():
         report.append(f"|{p[:-2]}|{lengths[p]:.4f}|{lengths[n]:.4f}|{skew}|"
                       f"{len(vias[p])}/{len(vias[n])}|{gap(traces[p], traces[n])}|"
                       f"{ranges[p][0]}/{ranges[n][0]}|{status[p]} / {status[n]}|")
+        for net, mate in ((p,n), (n,p)):
+            metrics = inspect_pair(traces[net], traces[mate], planes, vias[net], returns)
+            screening.append("|" + "|".join([net, *metrics]) + "|")
+    report += ["", "## 差分耦合与回流风险筛查", "",
+               "将每条外层直线等分至步长不超过 0.10 mm，取中点。若对侧网络无同层平行重叠走线，"
+               "或边距偏离 0.127 mm 超过一个布线格距（0.05 mm），记为偏离。最长偏离只在单条直线内累计。"
+               "此法用于定位失耦风险，不定义阻抗容差。地缺口统计中心下方相邻内层无已填充 GND 铜的长度，"
+               "包括过孔避空，未计其他层的替代回流。内层信号单列，不计入外层采样。"
+               "回流孔距离取各信号过孔至最近 GND 过孔中心距离的最大值。各列单位为 mm。"
+               "测量包含焊盘引出处，不能替代电磁场仿真或眼图测试。", "",
+               "|网络|累计偏离|最长单段偏离|地缺口|内层走线|最大回流孔距离|",
+               "|---|---:|---:|---:|---:|---:|", *screening]
     report += ["", "## 电源与开关网络", "",
                "表中线宽仅计线段。线宽、过孔个数和连接状态不能单独证明载流能力、压降或温升。", "",
                "|网络|最窄 mm|最宽 mm|过孔|连通性|", "|---|---:|---:|---:|---|"]
