@@ -31,9 +31,10 @@ struct Clearance {
     }
     int gap(int id) const {return first==id ? near2 : near1;}
 };
-vector<Clearance> copper(plane*2);
-vector<bool> noVia(plane);
-vector<int> tree(plane*2), paired(plane*2,-1);
+vector<Clearance> copper(plane*3);
+vector<bool> noVia(plane), inPad(plane);
+vector<int> tree(plane*3), paired(plane*3,-1);
+vector<bool> reference(plane);
 
 // A box with rounded ends covers circles, ovals, rectangular pads and hole keepouts.
 void obstacle(int id,int mask,double cx,double cy,double hx,double hy,double r,bool pad) {
@@ -45,7 +46,11 @@ void obstacle(int id,int mask,double cx,double cy,double hx,double hy,double r,b
             int d=int(sqrt(dx*dx+dy*dy)-r), k=i+j*W;
             if(mask&1) copper[k].put(id,d);
             if(mask&2) copper[k+plane].put(id,d);
-            if(pad && d<325) noVia[k]=true;
+            if(mask==3 || mask==4) copper[k+2*plane].put(id,d);
+            if(d<325) {
+                if(pad) noVia[k]=true;
+                else inPad[k]=true;
+            }
         }
     }
 }
@@ -104,7 +109,7 @@ vector<Edge> connections() {
 }
 
 struct Visit { int mark=0, cost=0, prev=-1; };
-vector<Visit> visited(2*plane);
+vector<Visit> visited(3*plane);
 struct Node {
     int p,cost,estimate;
     bool operator<(const Node& o) const {
@@ -116,16 +121,16 @@ int maxWidth(int i,int id) {
     return 2*(copper[i].gap(id)-105);
 }
 bool viaOK(int p,int id) {
-    return !noVia[p%plane] && maxWidth(p,id)>=450 && maxWidth(flip(p),id)>=450;
+    p%=plane;
+    return !noVia[p] && maxWidth(p,id)>=350 && maxWidth(p+plane,id)>=350 && maxWidth(p+2*plane,id)>=400;
 }
 
-vector<int> path(Edge e) {
+vector<int> path(Edge e, int minimum, bool inner=false) {
     static int sequence=0;
     ++sequence;
     const auto& net=nets[e.id];
     const bool ground=e.b<0;
     int target=net.width;
-    int minimum=net.priority==1 ? 210 : 100;
     priority_queue<Node> q[2];
     int side=0;
     vector<int> join;
@@ -163,6 +168,7 @@ vector<int> path(Edge e) {
         for(int step:{-W,W,-1,1,-W-1,-W+1,W-1,W+1}) {
             int t=p+step;
             if(t==prev) continue;
+            if(t>=2*plane && reference[t%plane]) continue;
             int width=maxWidth(t,e.id);
             if(width<minimum) continue;
             int extra=(prev!=-1 && p-prev!=step) ? 18 : 0;
@@ -170,7 +176,12 @@ vector<int> path(Edge e) {
             if(net.mate>0 && paired[t]!=net.mate) extra+=8;
             push(t,cost+extra+((abs(step)==1 || abs(step)==W)?10:14),p);
         }
-        if(!ground && viaOK(p,e.id)) push(flip(p),cost+(net.priority==1?1300:540),p);
+        if(!ground && viaOK(p,e.id)) {
+            int change=cost+(net.priority==1?1300:540)
+                    +(inPad[p%plane]?300:0);
+            for(int t=p%plane;t<(inner?3:2)*plane;t+=plane)
+                if(t!=p && (t<2*plane || !reference[t%plane])) push(t,change,p);
+        }
         if(!join.empty()) return join;
     }
     return join;
@@ -179,13 +190,14 @@ vector<int> path(Edge e) {
 void emit(int id,int layer,int a,int b,int width) {
     cout<<id<<' '<<layer<<' '<<x(a)<<' '<<y(a)<<' '<<x(b)<<' '<<y(b)<<' '<<width<<'\n';
 }
-void draw(int id,const vector<int>& line) {
+void draw(int id,const vector<int>& line, int diameter=350) {
     const auto& net=nets[id];
     for(size_t i=1;i<line.size();) {
         int a=line[i-1], b=line[i], step=b-a;
-        if(abs(step)==plane) {
-            emit(id,2,a,b,450);
-            obstacle(id,3,x(a)*pitch,y(a)*pitch,0,0,225,true);
+        if(abs(step)>=plane) {
+            emit(id,2,a,b,diameter);
+            obstacle(id,3,x(a)*pitch,y(a)*pitch,0,0,diameter/2,true);
+            if(diameter<400) obstacle(id,4,x(a)*pitch,y(a)*pitch,0,0,200,false);
             tree[a]=tree[b]=id;
             ++i;
             continue;
@@ -199,7 +211,7 @@ void draw(int id,const vector<int>& line) {
         int width=choose(b);
         size_t start=i-1;
         while(++i<line.size() && line[i]-line[i-1]==step && choose(line[i])==width) b=line[i];
-        emit(id,a/plane,a,b,width);
+        emit(id,a>=2*plane ? 3 : a/plane,a,b,width);
         for(size_t j=start;j<i;++j) {
             int p=line[j];
             tree[p]=id;
@@ -211,6 +223,7 @@ void draw(int id,const vector<int>& line) {
                     double d=pitch*sqrt(double(dx*dx+dy*dy));
                     if(d>r) continue;
                     copper[k].put(id,int(d)-width/2-3);
+                    if(net.priority==1 && p/plane==1 && d<=700) reference[k%plane]=true;
                     if(net.mate>0 && d<=390) paired[k]=id;
                 }
             }
@@ -235,7 +248,7 @@ int main() {
             if(ids.count(other)) n.mate=ids[other];
         }
     }
-    for(int p=0;p<2*plane;++p)
+    for(int p=0;p<3*plane;++p)
         copper[p].put(0,pitch*min({x(p),W-1-x(p),y(p),H-1-y(p)})-200);
     for(int i:{4,96}) for(int j:{4,76}) obstacle(0,3,i*1000,j*1000,0,0,3500,true);
     double px,py,l,t,w,h;
@@ -244,7 +257,8 @@ int main() {
     vector<Thermal> islands;
     while(cin>>id>>mask>>px>>py>>l>>t>>w>>h>>oval>>thermal) {
         double r=oval?min(w,h)/2000:0;
-        obstacle(id,mask,(l+w/2)/1000,(t+h/2)/1000,w/2000-r,h/2000-r,r,true);
+        obstacle(id,mask,(l+w/2)/1000,(t+h/2)/1000,w/2000-r,h/2000-r,r,mask&4);
+        mask&=3;
         if(id && mask) {
             int p=int(round(px/50000))+W*int(round(py/50000));
             if(mask==2) p+=plane;
@@ -260,14 +274,26 @@ int main() {
             for(int j=-max(0,island.ny-1);j<=max(0,island.ny-1);j+=2) {
                 int p=island.p+10*(i+j*W);
                 if(maxWidth(p,n)<450 || maxWidth(flip(p),n)<450) continue;
-                draw(n,{p,flip(p)});
+                draw(n,{p,flip(p)},450);
                 tree[island.p]=n;
             }
     }
     auto edges=connections();
-    int failed=0;
+    // Measure whether static placement permits each connection before any
+    // other signal competes for routing area. Report only genuinely blocked edges.
+    for(auto edge:edges) if(path(edge,100).empty())
+        cerr<<"Blocked by placement "<<nets[edge.id].name<<" near "<<x(edge.a)*.05<<","<<y(edge.a)*.05<<" mm\n";
+    vector<Edge> pending;
     for(auto edge:edges) {
-        auto line=path(edge);
+        auto line=path(edge,nets[edge.id].priority==1?210:100);
+        if(line.empty() && nets[edge.id].priority==1) line=path(edge,100);
+        if(line.empty()) pending.push_back(edge);
+        else draw(edge.id,line);
+    }
+    int failed=0;
+    for(auto edge:pending) {
+        vector<int> line;
+        if(nets[edge.id].priority==5 || nets[edge.id].priority==4) line=path(edge,100,true);
         if(line.empty()) {
             ++failed;
             cerr<<"Unrouted "<<nets[edge.id].name<<" near "<<x(edge.a)*.05<<","<<y(edge.a)*.05<<" mm\n";

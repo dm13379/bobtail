@@ -33,7 +33,8 @@ def route(board):
             circle = pad.GetShape() in (pcb.PAD_SHAPE_CIRCLE, pcb.PAD_SHAPE_OVAL)
             thermal = (footprint.GetReference().startswith("U") and pad.GetNetname() == "GND"
                        and layers == 1 and not circle and min(box.GetWidth(), box.GetHeight()) >= 900000)
-            pads.append(f"{net} {layers} {pos.x} {pos.y} {box.GetX()} {box.GetY()} "
+            # A plated hole or NPTH remains a via keepout even on the same net.
+            pads.append(f"{net} {layers | (4 if pad.GetDrillSizeX() else 0)} {pos.x} {pos.y} {box.GetX()} {box.GetY()} "
                         f"{box.GetWidth()} {box.GetHeight()} {int(circle)} {int(thermal)}")
     header = [str(len(nets)), *(f"{n} {net.GetNetname()}" for n, net in nets.items())]
     with tempfile.TemporaryDirectory(dir=source.parent) as tmp:
@@ -51,7 +52,7 @@ def route(board):
             item.SetDrill(200000)
         else:
             item = pcb.PCB_TRACK(board)
-            item.SetLayer((pcb.F_Cu, pcb.B_Cu)[side])
+            item.SetLayer({0: pcb.F_Cu, 1: pcb.B_Cu, 3: pcb.In2_Cu}[side])
             item.SetStart(start)
             item.SetEnd(pcb.VECTOR2I(xx * 50000, yy * 50000))
         item.SetWidth(width * 1000)
