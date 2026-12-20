@@ -247,6 +247,26 @@ def snap_branches(traces, trunks):
                     break
 
 
+def finish_signal_bends(tracks):
+    """Hand-routed corners in the open channels between fixed fanouts."""
+    paths = {
+        "PD_SDA": ((29.7, 46.7), (28.2, 48.2), (28.2, 49.4)),
+        "LED_A1": ((57.1, 69.7), (56.1, 68.7), (56.1, 65.0)),
+        "C1_CC2T": ((16.4, 61.6), (15.3, 62.7), (15.3, 63.5), (15.2, 63.6), (15.1, 63.6)),
+        "C2_ISO2": ((42.6, 66.4), (44.3, 66.4), (44.8, 66.9)),
+    }
+    for track in tracks:
+        path = paths.get(track["net"])
+        if not path:
+            continue
+        pts = track["points"]
+        if path[0] in pts and path[-1] in pts:
+            start = pts.index(path[0])
+            end = pts.index(path[-1])
+            if start < end:
+                pts[start:end+1] = path
+
+
 def split_junctions(tracks, vias):
     """Keep KiCad track vertices at exact tee junctions, without moving copper."""
     points = defaultdict(set)
@@ -308,6 +328,7 @@ def route():
             raise ValueError(f"Unknown record: {line}")
     signals = expand_rails(pads, power["tracks"], usb["tracks"], vias, signals, connectors)
     snap_branches(signals, power["tracks"])
+    finish_signal_bends(signals)
     tracks = usb["tracks"] + power["tracks"] + signals
     split_junctions(tracks, vias)
     output = dict(tracks=tracks, vias=vias)
