@@ -1,0 +1,34 @@
+ERC report (2026-12-20T22:49:56, Encoding UTF8)
+Report includes: Errors, Warnings
+
+***** Sheet /
+
+***** Sheet /24 V input and system supplies/
+
+***** Sheet /Host USB-C and orientation/
+
+***** Sheet /Dual UCPD, SWD and indicators/
+
+***** Sheet /Cascaded SuperSpeed hubs/
+[pin_to_pin]: 类型为 Bidirectional 和 Power output 的引脚已连接
+    ; warning
+    @(222.25 mm, 195.58 mm): Symbol U402 Pin 24 [USB2DN_DP4, Bidirectional, Line]
+    @(193.04 mm, 215.90 mm): Symbol #FLG004 Pin 1 [Power output, Line]
+[pin_to_pin]: 类型为 Bidirectional 和 Power output 的引脚已连接
+    ; warning
+    @(222.25 mm, 203.20 mm): Symbol U402 Pin 25 [USB2DN_DM4, Bidirectional, Line]
+    @(193.04 mm, 215.90 mm): Symbol #FLG004 Pin 1 [Power output, Line]
+
+***** Sheet /SD card reader/
+
+***** Sheet /Programmable PD supplies/
+
+***** Sheet /Downstream USB connectors/
+
+ ** ERC messages: 2  Errors 0  Warnings 2
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters
