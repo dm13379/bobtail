@@ -11,8 +11,9 @@
 #include <vector>
 using namespace std;
 
-constexpr int W=1000, H=800, Plane=W*H, Via=3*Plane, INF=1000000000;
-constexpr double pitch=.1, tw=.10, drill=.20, space=.10;
+constexpr int scale=10;
+constexpr int W=100*scale, H=80*scale, Plane=W*H, Via=3*Plane, INF=1000000000;
+constexpr double pitch=1./scale, tw=.10, space=.10, drill=.20;
 double vd=.45;
 constexpr int dx[8]={1,1,0,-1,-1,-1,0,1}, dy[8]={0,1,1,1,0,-1,-1,-1};
 constexpr int step[8]={1,W+1,W,W-1,-1,-W-1,-W,-W+1};
@@ -85,9 +86,9 @@ double padDistance(double x,double y,double w,double h,bool rounded) {
 void input(istream& f) {
     for(int i=0;i<Plane;++i){
         int x=min(X(i),W-X(i)), y=min(Y(i),H-Y(i));
-        if(min(x,y)<4 || hypot(x-40,y-40)<33.6)
+        if(min(x,y)<.4*scale || hypot(x-4*scale,y-4*scale)<3.36*scale)
             for(int z=0;z<3;++z) grid[i+z*Plane].fixed=-1;
-        if(min(x,y)<6 || hypot(x-40,y-40)<35.25) grid[i+Via].fixed=-1;
+        if(min(x,y)<(.35+vd/2)*scale || hypot(x-4*scale,y-4*scale)<(3.3+vd/2)*scale) grid[i+Via].fixed=-1;
     }
     char cmd;
     int nid=0;
@@ -128,7 +129,7 @@ void input(istream& f) {
             if(ss && net!=1) ssVias.push_back(node(lround(x/pitch),lround(y/pitch),0));
             if(net==1) groundPins.push_back(node(lround(x/pitch),lround(y/pitch),0));
         } else if(cmd=='T') {
-            double a,b; bool ss;
+            double a,b; int ss;
             f>>net>>mask>>x>>y>>a>>b>>w>>ss;
             double u=a-x,v=b-y,len=max(1e-15,u*u+v*v);
             double pad=w/2+.8;
@@ -136,10 +137,14 @@ void input(istream& f) {
                 double t=clamp(((px-x)*u+(py-y)*v)/len,0.,1.);
                 double r=hypot(px-x-t*u,py-y-t*v)-w/2;
                 keepout(i,net,mask,r,space);
-                if(ss && mask==2 && r<.56) grid[i+2*Plane].fixed=-1;
-                if(ss && r<.5) {
-                    for(int z=0;z<2;++z) if(mask&(1<<z)) grid[i+z*Plane].extra=30;
-                    if(mask==2 && r<.725) grid[i+Via].block(1);
+                if(ss==1 && mask==2 && r<.56) grid[i+2*Plane].fixed=-1;
+                if(ss==2 && mask==2 && r<.56) grid[i+2*Plane].extra=150;
+                if(ss && r<.5+vd/2) {
+                    if(r<.5) for(int z=0;z<2;++z) if(mask&(1<<z)) grid[i+z*Plane].extra=30;
+                    // The In2 ground pour has a 0.15 mm antipad. Keep it
+                    // clear of the B.Cu pair, favour a wider margin in open space.
+                    if(mask==2 && ss==1 && r<.15+vd/2-1e-8) grid[i+Via].block(1);
+                    grid[i+Via].extra=max<unsigned short>(grid[i+Via].extra,ss==1 ? 300 : 180);
                 }
             });
         } else if(cmd=='I') {
@@ -174,7 +179,7 @@ void input(istream& f) {
 // vias also reserve all copper layers around their common centre.
 vector<int> tt,tv, vv;
 void makeStencils() {
-    for(int y=-7;y<=7;++y) for(int x=-7;x<=7;++x){
+    for(int y=-scale;y<=scale;++y) for(int x=-scale;x<=scale;++x){
         int delta=y*W+x;
         double r=hypot(x,y)*pitch+1e-8;
         if(r<tw+space) tt.push_back(delta);
@@ -247,7 +252,7 @@ Path search(const Net& n,const Island& start,int goal) {
         s.cost=g; s.parent=parent;
         int h=0;
         if(!ground && !s.target) {
-            h=lengthCost(p,goal)*13/10;
+            h=lengthCost(p,goal)*2;
             if(Z(p)!=Z(goal)) h+=345;
         }
         q.push({g+h,g,p});
@@ -380,7 +385,7 @@ void returnVias(ostream& out) {
                 for(int x=max(0,X(p)-35); x<=min(W-1,X(p)+35); ++x) {
                     int r=node(x,y,0);
                     auto& v=grid[r+Via];
-                    if(v.occupied || v.forbidden(1) || v.extra) continue;
+                    if(v.occupied || v.forbidden(1)) continue;
                     double span=distance(r,p);
                     if(span<d) {d=span; candidate=r;}
                 }
@@ -461,7 +466,8 @@ int main(int argc,char** argv) {
     for(int k=0;k<rounds;++k) {
         // A periodic reduction in the present congestion penalty lets a
         // blocked fan-out negotiate space with previously conflict-free nets.
-        present=45+14*(k%12);
+        present=min(450,45+22*k);
+        if(k%16==15) present/=2;
         visits=0;
         int active=0, errors=0, clashes=0, hits=0;
         for(int id:order) {
@@ -470,6 +476,7 @@ int main(int argc,char** argv) {
             ++active;
             stamp(n,-1);
             route(n);
+            if(!k) for(const auto& e:n.errors) cerr<<"Initial "<<n.name<<" "<<e<<"\n";
             stamp(n,1);
         }
         for(int id:order) {
@@ -497,6 +504,14 @@ int main(int argc,char** argv) {
         stable_sort(order.begin(),order.end(),[](int a,int b){return nets[a].hits>nets[b].hits;});
     }
     replaceAll(snapshot);
+    for (int id:order) if(nets[id].hits){
+        const auto& n=nets[id];
+        stamp(n,-1);
+        for(const auto& path:n.paths)
+            for(int p:path.nodes) if(grid[p].occupied)
+                cerr<<"Conflict "<<n.name<<" "<<path.terminal<<" "<<X(p)*pitch<<" "<<Y(p)*pitch<<" "<<Z(p)<<"\n";
+        stamp(n,1);
+    }
     closeRoutes(order);
     for(int id:order) congestion(nets[id],false);
     ofstream out(argv[2]);

@@ -43,6 +43,39 @@ def capsule(x, y, w, h):
     return axis.buffer(min(w, h) / 2)
 
 
+def breakout(pads, copper):
+    """Local escapes where the residual channel is narrower than one grid step."""
+    terminals = {(p["ref"], str(p["id"])): p for p in pads}
+    cc = terminals["J150", "A5"]
+    buck_enable = terminals["U450", "16"]
+    port_power = terminals["U550", "2"]
+    # Between B8 and the RX1 lane, CC1 has a single via landing. Its drill
+    # must clear both connector rows and the In2 return under RX1.
+    copper["vias"].extend([
+        dict(net=cc["net"], x=46.93, y=6.89, size=.40, drill=.20),
+        dict(net=buck_enable["net"], x=28.6, y=11.1, size=.40, drill=.20),
+    ])
+    copper["tracks"].extend([
+        dict(net=cc["net"], layer=0, width=.10, points=[
+            [cc["x"], cc["y"]], [47, 6.96], [46.93, 6.89],
+        ]),
+        dict(net=cc["net"], layer=2, width=.10, points=[
+            [46.93, 6.89], [46.93, 6.63], [46.6, 6.3],
+        ]),
+        dict(net=terminals["J150", "B9"]["net"], layer=0, width=.10, points=[
+            [47.25, 6.24], [47.25, 6.62], [47.5, 6.87], [47.5, 7.54],
+        ]),
+        dict(net=buck_enable["net"], layer=3, width=.10, points=[
+            [28.6, 11.1], [28.8, 11.1], [29.6, 11.9], [29.69, 11.9],
+        ]),
+        # The corridor between the MCU leads and its bypass capacitors is
+        # 0.39 mm, leaving less than 0.1 mm of freedom for a 0.1 mm trace.
+        dict(net=port_power["net"], layer=3, width=.10, points=[
+            [enable["x"], enable["y"]], [39, 43.8], [38.85, 43.65], [36, 43.65],
+        ]),
+    ])
+
+
 def write_input(path, pads, usb, power):
     # Remap F/B/In2 to 0/1/2 internally. In1 is reserved entirely for GND.
     nets = {"GND": 1}
@@ -65,6 +98,9 @@ def write_input(path, pads, usb, power):
                 type_c[pad["ref"]].append((x, y))
             if name:
                 geom = capsule(x, y, w, h) if rounded else box(x-w/2, y-h/2, x+w/2, y+h/2)
+                if pad.get("shape") == "roundrect":
+                    radius = .2*min(w, h)
+                    geom = geom.buffer(-radius).buffer(radius)
                 pin = f'{pad["ref"]}.{pad["id"]}'
                 fixed[name].append((geom, layers, pin, [x, y, w, h]))
 
@@ -82,7 +118,8 @@ def write_input(path, pads, usb, power):
                 name, width, layer, pts = (track[k] for k in ("net", "width", "layer", "points"))
                 mask = {0: 1, 3: 2, 2: 4}[layer]
                 for a, b in zip(pts, pts[1:]):
-                    line("T", nets[name], mask, *a, *b, width, int(group is usb))
+                    pair_class = (2 if "_D_" in name else 1) if group is usb else 0
+                    line("T", nets[name], mask, *a, *b, width, pair_class)
                 center = LineString(pts)
                 fixed[name].append((center.buffer(width/2), mask, "", center))
 
@@ -121,7 +158,7 @@ def write_input(path, pads, usb, power):
 
 def expand_rails(pads, fixed_tracks, fixed_pairs, vias, signals, connectors):
     """Widen each supply branch and GND stub to the space that is actually free."""
-    rails = {t["net"] for t in fixed_tracks} | {"GND", "V1V2", "V3V3", "V5", "VIN24"}
+    rails = {t["net"] for t in fixed_tracks} | {"GND", "V1V2", "V3V3", "V5", "VIN24", "GL_VBUS"}
     by_layer = {layer: [] for layer in (0, 2, 3)}
     for points in connectors.values():
         cx, cy = (sum(axis)/len(axis) for axis in zip(*points))
@@ -157,6 +194,7 @@ def expand_rails(pads, fixed_tracks, fixed_pairs, vias, signals, connectors):
             else:
                 by_layer[layer].append((net, axis, width/2+.10, net in rails and width == .10))
     trees = {layer: STRtree([s[1] for s in shapes]) for layer, shapes in by_layer.items()}
+    clearance = {layer: max(s[2] for s in shapes) + .255 for layer, shapes in by_layer.items()}
     result = []
     for track in signals:
         net, layer, points = (track[k] for k in ("net", "layer", "points"))
@@ -168,7 +206,8 @@ def expand_rails(pads, fixed_tracks, fixed_pairs, vias, signals, connectors):
             radius = min(.255, *(min(x, y, 100-x, 80-y)-.35 for x, y in (start, end)))
             segment = LineString([start, end])
             x1, y1, x2, y2 = segment.bounds
-            for i in trees[layer].query(box(x1-1.6, y1-1.6, x2+1.6, y2+1.6)):
+            margin = clearance[layer]
+            for i in trees[layer].query(box(x1-margin, y1-margin, x2+margin, y2+margin)):
                 other, geom, allowance, grows = by_layer[layer][i]
                 if other == net:
                     continue
@@ -186,6 +225,26 @@ def expand_rails(pads, fixed_tracks, fixed_pairs, vias, signals, connectors):
                 result.append(run)
             run["points"].append(end)
     return result
+
+
+def snap_branches(traces, trunks):
+    """Trim overlapping ends of branch traces back to the trunk centreline."""
+    centerlines = defaultdict(list)
+    for t in trunks:
+        centerlines[t["net"], t["layer"]].append(LineString(t["points"]))
+    for trace in traces:
+        lines = centerlines[trace["net"], trace["layer"]]
+        pts = trace["points"]
+        for i, j in ((0, 1), (-1, -2)):
+            endpoint = Point(pts[i])
+            segment = LineString([pts[i], pts[j]])
+            for line in lines:
+                if endpoint.distance(line) > .071:
+                    continue
+                p = segment.intersection(line)
+                if p.geom_type == "Point" and not p.is_empty and p.distance(endpoint) < .071:
+                    pts[i] = (round(p.x, 6), round(p.y, 6))
+                    break
 
 
 def split_junctions(tracks, vias):
@@ -220,12 +279,13 @@ def route():
     parser.add_argument("--usb", type=Path, default=BUILD / "diff.json")
     parser.add_argument("--power", type=Path, default=BUILD / "power.json")
     parser.add_argument("--out", type=Path, default=BUILD / "routes.json")
-    parser.add_argument("--passes", type=int, default=120)
+    parser.add_argument("--passes", type=int, default=30)
     parser.add_argument("--via-size", type=float, choices=(.4, .45), default=.45)
     args = parser.parse_args()
     exe = build_router()
     pads, usb, power = (json.loads(p.read_text(encoding="utf-8-sig"))
                         for p in (args.pads, args.usb, args.power))
+    breakout(pads, power)
     inp = args.out.with_suffix(".in")
     routed = args.out.with_suffix(".txt")
     connectors = write_input(inp, pads, usb, power)
@@ -247,6 +307,7 @@ def route():
         else:
             raise ValueError(f"Unknown record: {line}")
     signals = expand_rails(pads, power["tracks"], usb["tracks"], vias, signals, connectors)
+    snap_branches(signals, power["tracks"])
     tracks = usb["tracks"] + power["tracks"] + signals
     split_junctions(tracks, vias)
     output = dict(tracks=tracks, vias=vias)
