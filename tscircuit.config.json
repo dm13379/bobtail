@@ -1,0 +1,4 @@
+{
+  "mainEntrypoint": "index.circuit.tsx",
+  "ignoredFiles": ["build/**", "tools/**", "checks/**", "debug/**", "dist/**", "docs/**"]
+}
