@@ -1,0 +1,19 @@
+{
+  "name": "bobtail-usb-pd-hub",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "scripts": {
+    "parts": "bun run src/parts.ts"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "tscircuit": "0.0.3376"
+  },
+  "devDependencies": {
+    "@tscircuit/cli": "0.1.2513",
+    "@types/bun": "1.5.0",
+    "@types/react": "19.3.4",
+    "typescript": "5.9.3"
+  }
+}
