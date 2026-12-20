@@ -5,8 +5,8 @@ const section = "MCU & SWD"
 // STM32G0B1CBT6, DS13560 LQFP48-GP. Both UCPDs operate as sources.
 const pins: [label: string, net: string | null][] = [
   ["PC13", "HOST_ATT_N"],
-  ["PC14", null],
-  ["PC15", null],
+  ["PC14", "C1_PWR"],
+  ["PC15", "C2_PWR"],
   ["VBAT", "V3V3"],
   ["VREF+", "V3V3"],
   ["VDD/VDDA", "V3V3"],
@@ -25,7 +25,7 @@ const pins: [label: string, net: string | null][] = [
   ["PB0/IN8", "C2_SENSE"],
   ["PB1/IN9", "C1_SENSE"],
   ["PB2", "C2_OC_N"],
-  ["PB10", "C2_PWR"],
+  ["PB10", "C2_VCONN1"],
   ["PB11", "C2_SW"],
   ["PB12", "C2_SEL"],
   ["PB13", "LED_C2"],
@@ -33,7 +33,7 @@ const pins: [label: string, net: string | null][] = [
   ["PB15/UCPD1_CC2", "C2_CC2"],
   ["PA8/UCPD1_CC1", "C2_CC1"],
   ["PA9/UCPD1_DBCC1", "GND"],
-  ["PC6", "C1_PWR"],
+  ["PC6", "C1_VCONN1"],
   ["PC7", "C1_OC_N"],
   ["PA10/UCPD1_DBCC2", "GND"],
   ["PA11", "LED_C1"],
@@ -50,8 +50,8 @@ const pins: [label: string, net: string | null][] = [
   ["PB5", "C1_FLT_N"],
   ["PB6/I2C1_SCL", "PD_SCL"],
   ["PB7/I2C1_SDA", "PD_SDA"],
-  ["PB8", null],
-  ["PB9", null],
+  ["PB8", "C1_VCONN2"],
+  ["PB9", "C2_VCONN2"],
 ]
 
 const parts: Part[] = [
