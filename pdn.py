@@ -40,7 +40,7 @@ def reinforce(board):
             elif name.endswith(("_N", "_P")) and board.FindNet(name[:-1]+"P") and board.FindNet(name[:-1]+"N"):
                 if track.GetLayer() != (pcb.B_Cu if inner else layer):
                     continue
-                clearance = mm(1 if inner else .63)
+                clearance = mm(1.5 if inner else .63)
                 poly = pairs
             else:
                 continue
