@@ -78,7 +78,7 @@ const host: Part[] = [
   mux, sense,
   esd("D150", 46, 9.35, "F", ["HOST_TX1_P", "HOST_TX1_N", "HOST_RX2_N", "HOST_RX2_P"], true),
   esd("D151", 46, 8.35, "B", ["HOST_TX2_P", "HOST_TX2_N", "HOST_RX1_N", "HOST_RX1_P"], true),
-  esd("D152", 45.25, 4.1, "B", ["HOST_CC2", "HOST_CC1", "HOST_D_P", "HOST_D_N"], false),
+  { ...esd("D152", 45.25, 4.1, "B", ["HOST_D_N", "HOST_D_P", "HOST_CC1", "HOST_CC2"], false), rot: 90 },
   {
     ref: "D153", value: "TVS 6V", mpn: "ESD5Z6.0T1G", lcsc: "C82323", section,
     footprint: "SOD-523", body: [1.2, 0.8], x: 48.4, y: 4.1, side: "B", rot: 180,
