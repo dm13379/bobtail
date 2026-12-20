@@ -1,0 +1,119 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-20T23:03:34",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.9",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/c30f41d7-5ace-59f8-ac5a-66b178e61812",
+            "violations": []
+        },
+        {
+            "path": "/24 V input and system supplies/",
+            "uuid_path": "/c30f41d7-5ace-59f8-ac5a-66b178e61812/626a0431-d87b-5214-8601-1a496220cb5f",
+            "violations": []
+        },
+        {
+            "path": "/Host USB-C and orientation/",
+            "uuid_path": "/c30f41d7-5ace-59f8-ac5a-66b178e61812/fd4c19d9-3f5d-569e-ba0b-ded92c270475",
+            "violations": []
+        },
+        {
+            "path": "/Dual UCPD, SWD and indicators/",
+            "uuid_path": "/c30f41d7-5ace-59f8-ac5a-66b178e61812/4417ceba-019c-5b7b-a3c5-e45070197714",
+            "violations": []
+        },
+        {
+            "path": "/Cascaded SuperSpeed hubs/",
+            "uuid_path": "/c30f41d7-5ace-59f8-ac5a-66b178e61812/f462bfc9-1567-5602-8b4c-bb746a965902",
+            "violations": [
+                {
+                    "description": "类型为 Bidirectional 和 Power output 的引脚已连接",
+                    "items": [
+                        {
+                            "description": "Symbol U402 引脚 24 [USB2DN_DP4, Bidirectional, Line]",
+                            "pos": {
+                                "x": 222.25,
+                                "y": 195.58
+                            },
+                            "uuid": "befeb55a-93fb-589a-996f-6c398a346306"
+                        },
+                        {
+                            "description": "Symbol #FLG004 引脚 1 [Power output, Line]",
+                            "pos": {
+                                "x": 193.04,
+                                "y": 215.9
+                            },
+                            "uuid": "7c96e807-9c93-5458-ade0-78fcb53dc965"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "类型为 Bidirectional 和 Power output 的引脚已连接",
+                    "items": [
+                        {
+                            "description": "Symbol U402 引脚 25 [USB2DN_DM4, Bidirectional, Line]",
+                            "pos": {
+                                "x": 222.25,
+                                "y": 203.2
+                            },
+                            "uuid": "8c3d6ff1-c8eb-5a81-a7b2-d05448c3426b"
+                        },
+                        {
+                            "description": "Symbol #FLG004 引脚 1 [Power output, Line]",
+                            "pos": {
+                                "x": 193.04,
+                                "y": 215.9
+                            },
+                            "uuid": "7c96e807-9c93-5458-ade0-78fcb53dc965"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "pin_to_pin"
+                }
+            ]
+        },
+        {
+            "path": "/SD card reader/",
+            "uuid_path": "/c30f41d7-5ace-59f8-ac5a-66b178e61812/98b8efbd-2638-521b-99b9-109a611e1ce3",
+            "violations": []
+        },
+        {
+            "path": "/Programmable PD supplies/",
+            "uuid_path": "/c30f41d7-5ace-59f8-ac5a-66b178e61812/363321fb-d57e-58b7-ae11-b5e548d098a0",
+            "violations": []
+        },
+        {
+            "path": "/Downstream USB connectors/",
+            "uuid_path": "/c30f41d7-5ace-59f8-ac5a-66b178e61812/2aad030d-0c27-52ee-babc-c59a03a26291",
+            "violations": []
+        }
+    ],
+    "source": "Hub.kicad_sch"
+}

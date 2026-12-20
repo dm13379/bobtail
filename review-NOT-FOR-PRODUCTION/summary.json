@@ -1,0 +1,60 @@
+{
+  "exit_codes": {
+    "erc": 0,
+    "drc": 0,
+    "gerber": 0,
+    "drill": 0
+  },
+  "checks": {
+    "erc": {
+      "total": 2,
+      "severity": {
+        "warning": 2
+      },
+      "types": {
+        "pin_to_pin": 2
+      }
+    },
+    "violations": {
+      "total": 8,
+      "severity": {
+        "warning": 8
+      },
+      "types": {
+        "silk_edge_clearance": 8
+      }
+    },
+    "unconnected_items": {
+      "total": 0,
+      "severity": {},
+      "types": {}
+    },
+    "schematic_parity": {
+      "total": 266,
+      "severity": {
+        "warning": 266
+      },
+      "types": {
+        "footprint_symbol_field_mismatch": 199,
+        "net_conflict": 67
+      }
+    }
+  },
+  "gerbers": [
+    "Hub-B_Cu.gbr",
+    "Hub-B_Mask.gbr",
+    "Hub-B_Paste.gbr",
+    "Hub-B_Silkscreen.gbr",
+    "Hub-Edge_Cuts.gbr",
+    "Hub-F_Cu.gbr",
+    "Hub-F_Mask.gbr",
+    "Hub-F_Paste.gbr",
+    "Hub-F_Silkscreen.gbr",
+    "Hub-In1_Cu.gbr",
+    "Hub-In2_Cu.gbr"
+  ],
+  "drills": [
+    "Hub-NPTH.drl",
+    "Hub-PTH.drl"
+  ]
+}
