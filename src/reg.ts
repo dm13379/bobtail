@@ -68,15 +68,15 @@ const parts: Part[] = [
     ],
   },
   passive("C453", "22nF 16V", "CC0402KRX7R7BB223", "C107017", "0402", 25.85, 14.85, 90, "EF_SLEW", "GND", input),
-  passive("R450", "430k", "RC0402FR-07430KL", "", "0402", 23.1, 10.6, 180, "JACK24", "EF_UV", input, "B"),
-  passive("R451", "6.2k", "RC0402FR-076K2L", "", "0402", 23.1, 11.8, 0, "EF_UV", "EF_OV", input, "B"),
-  passive("R452", "20.5k", "RC0402FR-0720K5L", "", "0402", 23.1, 13, 180, "EF_OV", "GND", input, "B"),
-  passive("R453", "3.01k 0.1%", "RT0402BRD073K01L", "", "0402", 27.1, 14.85, 90, "EF_LIMIT", "GND", input),
-  passive("R454", "150k", "RC0402FR-07150KL", "", "0402", 30.65, 12.65, 180, "VIN24", "EF_PGTH", input),
+  passive("R450", "430k", "0402WGF4303TCE", "C25786", "0402", 23.1, 10.6, 180, "JACK24", "EF_UV", input, "B"),
+  passive("R451", "6.2k", "0402WGF6201TCE", "C25915", "0402", 23.1, 11.8, 0, "EF_UV", "EF_OV", input, "B"),
+  passive("R452", "20.5k", "RTT022052FTH", "C102880", "0402", 23.1, 13, 180, "EF_OV", "GND", input, "B"),
+  passive("R453", "3.01k 0.1%", "PTFR0402B3K01N9", "C2692979", "0402", 27.1, 14.85, 90, "EF_LIMIT", "GND", input),
+  passive("R454", "150k", "0402WGF1503TCE", "C25755", "0402", 30.65, 12.65, 180, "VIN24", "EF_PGTH", input),
   passive("R455", "10k", "RC0402FR-7W10KL", "C851848", "0402", 30.65, 13.85, 0, "EF_PGTH", "GND", input),
   passive("R456", "100k", "AT0402BRD07100KL", "C850764", "0402", 30.2, 10.7, 0, "VIN24", "BUCK_EN", seq, "B"),
   passive("R457", "10k", "RC0402FR-7W10KL", "C851848", "0402", 30.2, 11.9, 180, "BUCK_EN", "GND", seq, "B"),
-  passive("R458", "68k", "RC0402FR-0768KL", "", "0402", 13.3, 25.7, 180, "V5", "PG_5_12", seq, "B"),
+  passive("R458", "68k", "0402WGF6802TCE", "C36871", "0402", 13.3, 25.7, 180, "V5", "PG_5_12", seq, "B"),
   passive("R460", "2.2k", "RCC04022K20FKED", "C6966193", "0402", 13.3, 24.5, 0, "PG_5_12", "EN_33", seq, "B"),
   passive("C454", "220nF 25V", "GRM188R71E224KA88J", "C2176760", "0603", 13.38, 22.7, 90, "EN_33", "GND", seq, "B"),
   passive("R459", "2.2k", "RCC04022K20FKED", "C6966193", "0402", 30, 2, 180, "V5", "PWR_A", seq),
@@ -85,11 +85,11 @@ const parts: Part[] = [
 
 const rails = [
   { n: 451, v: "V5", sw: "SW5V", x: 12, side: "F", l: "4R7", code: "C408447",
-    upper: ["90.9k", "RT0402BRD0790K9L", ""], lower: ["16.9k", "RT0402BRD0716K9L", ""] },
+    upper: ["90.9k", "RT0402BRE0790K9L", "C853429"], lower: ["16.9k", "PTFR0402B16K9N9", "C2693057"] },
   { n: 452, v: "V1V2", sw: "SW12", x: 27.8, side: "F", l: "2R2", code: "C408445",
     upper: ["49.9k", "PTFR0402B49K9N9", "C2692755"], lower: ["100k", "AT0402BRD07100KL", "C850764"] },
   { n: 453, v: "V3V3", sw: "SW33", x: 16, side: "B", l: "3R3", code: "C408446",
-    upper: ["75k", "AR02BTC7502", "C319479"], lower: ["24k", "RT0402BRD0724KL", ""] },
+    upper: ["75k", "AR02BTC7502", "C319479"], lower: ["24k", "PTFR0402B24K0P9", "C5382586"] },
 ] as const
 
 for (const { n, v, sw, side, x, l, code, upper, lower } of rails) {
