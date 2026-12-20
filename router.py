@@ -17,6 +17,12 @@ def route(board):
     nets = {}
     pads = []
     for footprint in sorted(board.GetFootprints(), key=lambda fp: fp.GetReference()):
+        for area in footprint.Zones():
+            if area.GetIsRuleArea() and area.GetDoNotAllowTracks():
+                box = area.GetBoundingBox()
+                layers = int(area.IsOnLayer(pcb.F_Cu)) + 2 * int(area.IsOnLayer(pcb.B_Cu))
+                pads.append(f"0 {layers} 0 0 {box.GetX()} {box.GetY()} "
+                            f"{box.GetWidth()} {box.GetHeight()} 0 0")
         for pad in footprint.Pads():
             net = pad.GetNetCode()
             if net:

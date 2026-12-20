@@ -154,7 +154,7 @@ vector<int> path(Edge e) {
         auto [p,cost,score]=q[side].top(); q[side].pop();
         int prev=visited[p].prev;
         if(visited[p].cost!=cost) continue;
-        if(p==e.b || (ground && (tree[p]==e.id || viaOK(p,e.id)))) {
+        if(ground && (tree[p]==e.id || viaOK(p,e.id))) {
             vector<int> line;
             if(ground && tree[p]!=e.id) line.push_back(flip(p));
             while(p!=-1) { line.push_back(p); p=visited[p].prev; }
