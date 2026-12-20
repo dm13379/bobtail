@@ -30,14 +30,9 @@
       "types": {}
     },
     "schematic_parity": {
-      "total": 266,
-      "severity": {
-        "warning": 266
-      },
-      "types": {
-        "footprint_symbol_field_mismatch": 199,
-        "net_conflict": 67
-      }
+      "total": 0,
+      "severity": {},
+      "types": {}
     }
   },
   "gerbers": [
