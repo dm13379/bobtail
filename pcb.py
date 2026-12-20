@@ -96,15 +96,21 @@ def sync_schematic(board):
         if not name.startswith("unconnected-"):
             continue
         node, = net.findall("node")
-        pad = parts[node.get("ref")].FindPadByNumber(node.get("pin"))
-        if pad.GetNetname() and pad.GetNetname() != name:
-            raise ValueError(f"{name} already connected to {pad.GetNetname()}")
-        if not pad.GetNetname():
-            nc = pcb.NETINFO_ITEM(board, name)
+        # XML 使用显示名，PCB 对引脚名中的斜线转义。复合焊盘可能有多块铜。
+        encoded = name.replace("/", "{slash}")
+        nc = board.FindNet(encoded) or board.FindNet(name)
+        if nc:
+            nc.SetNetname(encoded)
+        else:
+            nc = pcb.NETINFO_ITEM(board, encoded)
             board.Add(nc)
-            pad.SetNet(nc)
-        pad.SetPinType(node.get("pintype"))
-        pad.SetPinFunction(node.get("pinfunction", ""))
+        for pad in parts[node.get("ref")].Pads():
+            if pad.GetNumber() == node.get("pin"):
+                if pad.GetNetname() and pad.GetNetname() != encoded:
+                    raise ValueError(f"{name} already connected to {pad.GetNetname()}")
+                pad.SetNet(nc)
+                pad.SetPinType(node.get("pintype"))
+                pad.SetPinFunction(node.get("pinfunction", ""))
 
 
 def make_board(placement_only):
