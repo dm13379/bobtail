@@ -1,0 +1,495 @@
+{
+  "board": {
+    "design_settings": {
+      "defaults": {},
+      "diff_pair_dimensions": [],
+      "drc_exclusions": [],
+      "rules": {
+        "min_clearance": 0.1,
+        "min_copper_edge_clearance": 0.3,
+        "min_hole_clearance": 0.1,
+        "min_hole_to_hole": 0.2,
+        "min_track_width": 0.1,
+        "min_via_annular_width": 0.075,
+        "min_via_diameter": 0.35,
+        "min_through_hole_diameter": 0.2,
+        "min_text_height": 0.8,
+        "min_text_thickness": 0.15
+      },
+      "track_widths": [],
+      "via_dimensions": [],
+      "meta": {
+        "version": 2
+      }
+    }
+  },
+  "boards": [],
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "meta": {
+    "filename": "Hub.kicad_pro",
+    "version": 1
+  },
+  "net_settings": {
+    "meta": {
+      "version": 5
+    },
+    "classes": [
+      {
+        "name": "Default",
+        "track_width": 0.1,
+        "clearance": 0.1,
+        "via_diameter": 0.35,
+        "via_drill": 0.2,
+        "diff_pair_width": 0.21,
+        "diff_pair_gap": 0.127,
+        "diff_pair_via_gap": 0.2,
+        "priority": 2147483647
+      },
+      {
+        "name": "USB90",
+        "track_width": 0.21,
+        "clearance": 0.1,
+        "via_diameter": 0.35,
+        "via_drill": 0.2,
+        "diff_pair_width": 0.21,
+        "diff_pair_gap": 0.127,
+        "diff_pair_via_gap": 0.2,
+        "priority": 1
+      },
+      {
+        "name": "Input",
+        "track_width": 3,
+        "clearance": 0.1,
+        "via_diameter": 0.35,
+        "via_drill": 0.2,
+        "diff_pair_width": 0.21,
+        "diff_pair_gap": 0.127,
+        "diff_pair_via_gap": 0.2,
+        "priority": 2
+      },
+      {
+        "name": "System",
+        "track_width": 2.5,
+        "clearance": 0.1,
+        "via_diameter": 0.35,
+        "via_drill": 0.2,
+        "diff_pair_width": 0.21,
+        "diff_pair_gap": 0.127,
+        "diff_pair_via_gap": 0.2,
+        "priority": 3
+      },
+      {
+        "name": "Port",
+        "track_width": 1.5,
+        "clearance": 0.1,
+        "via_diameter": 0.35,
+        "via_drill": 0.2,
+        "diff_pair_width": 0.21,
+        "diff_pair_gap": 0.127,
+        "diff_pair_via_gap": 0.2,
+        "priority": 4
+      },
+      {
+        "name": "Logic",
+        "track_width": 0.6,
+        "clearance": 0.1,
+        "via_diameter": 0.35,
+        "via_drill": 0.2,
+        "diff_pair_width": 0.21,
+        "diff_pair_gap": 0.127,
+        "diff_pair_via_gap": 0.2,
+        "priority": 5
+      }
+    ],
+    "netclass_patterns": [
+      {
+        "pattern": "+1V2",
+        "netclass": "Logic"
+      },
+      {
+        "pattern": "+3V3",
+        "netclass": "Logic"
+      },
+      {
+        "pattern": "+5V",
+        "netclass": "System"
+      },
+      {
+        "pattern": "A1_AC_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A1_AC_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A1_D_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A1_D_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A1_RX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A1_RX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A1_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A1_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A1_VBUS",
+        "netclass": "Port"
+      },
+      {
+        "pattern": "A2_AC_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A2_AC_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A2_D_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A2_D_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A2_RX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A2_RX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A2_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A2_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "A2_VBUS",
+        "netclass": "Port"
+      },
+      {
+        "pattern": "C1_AC_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_AC_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_D_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_D_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_RX1_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_RX1_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_RX2_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_RX2_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_RX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_RX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_TX1_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_TX1_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_TX2_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_TX2_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C1_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_AC_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_AC_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_D_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_D_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_RX1_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_RX1_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_RX2_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_RX2_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_RX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_RX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_TX1_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_TX1_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_TX2_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_TX2_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "C2_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "CAS_AC_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "CAS_AC_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "CAS_D_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "CAS_D_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "CAS_RX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "CAS_RX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "CAS_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "CAS_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "GL_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "GL_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "GL_VBUS",
+        "netclass": "Port"
+      },
+      {
+        "pattern": "H1_AC_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "H1_AC_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "H2_AC_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "H2_AC_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "MCU_D_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "MCU_D_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "PD1_VBUS",
+        "netclass": "Port"
+      },
+      {
+        "pattern": "PD2_VBUS",
+        "netclass": "Port"
+      },
+      {
+        "pattern": "SD_AC_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "SD_AC_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "SD_D_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "SD_D_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "SD_RX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "SD_RX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "SD_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "SD_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP1_RX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP1_RX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP1_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP1_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP2_RX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP2_RX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP2_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP2_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP_D_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP_D_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP_RX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP_RX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP_TX_N",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "UP_TX_P",
+        "netclass": "USB90"
+      },
+      {
+        "pattern": "VIN24",
+        "netclass": "Input"
+      }
+    ]
+  },
+  "pcbnew": {
+    "page_layout_descr_file": ""
+  },
+  "sheets": [],
+  "text_variables": {}
+}

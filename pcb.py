@@ -148,7 +148,11 @@ def make_board(placement_only):
     placement.place(board)
     if not placement_only:
         import router
+        import tune
+        import pdn
         router.route(board)
+        tune.tune(board)
+        pdn.reinforce(board)
     board.BuildConnectivity()
     pcb.ZONE_FILLER(board).Fill(board.Zones())
     path = ROOT / "Hub.kicad_pcb"
